@@ -1,6 +1,6 @@
 import { Punch } from '../../data/repositories/punch.repository';
 import { dateLabel, duration, timeOfDay } from '../../shared/utils/format';
-import { buildHistory, summarize } from './dtr-history';
+import { buildHistory, noPhoto, summarize } from './dtr-history';
 
 /** Last week: one open session (Missing time-out). This week: 2 hours, with one doubtful punch. */
 function buildHistoryInput(): Punch[] {
@@ -77,7 +77,19 @@ describe('DTR history (FR-DTR-06, FR-DTR-07)', () => {
       weekMinutes: 120,
       doubtfulPunches: 1,
       missingTimeOuts: 1,
+      noPhotoPunches: 0,
     });
+  });
+
+  it('TC-ST-Q-SF-01 (unit part, D-81): "No photo" shows only for a punch with no photo of a company that requires a photo', () => {
+    const withPhoto = punch('p', 'in', '2026-11-02T00:00:00Z', { photoId: 'ph1' });
+    const without = punch('q', 'out', '2026-11-02T02:00:00Z');
+    expect(noPhoto(without, true)).toBe(true);
+    expect(noPhoto(withPhoto, true)).toBe(false);
+    expect(noPhoto(without, false)).toBe(false);
+    expect(noPhoto(null, true)).toBe(false);
+    expect(summarize([withPhoto, without], now, 16, true).noPhotoPunches).toBe(1);
+    expect(summarize([withPhoto, without], now, 16).noPhotoPunches).toBe(0);
   });
 
   it('TC-ST-OJT-01 (unit part): no punches give an empty history', () => {

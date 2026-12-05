@@ -29,9 +29,19 @@ export interface DtrSummary {
   weekMinutes: number;
   doubtfulPunches: number;
   missingTimeOuts: number;
+  /** D-81: punches with no photo for a company that requires a photo. */
+  noPhotoPunches: number;
 }
 
-export function summarize(punches: readonly Punch[], now: Date, missingTimeOutHours: number): DtrSummary {
+/**
+ * D-81 (QR-SF-05): the "No photo" flag. The company requires a photo, and the punch has none
+ * (the camera permission was denied, or the camera failed). The flag is not stored. It comes from the data.
+ */
+export function noPhoto(punch: Punch | null, photoRequired: boolean): boolean {
+  return photoRequired && punch !== null && punch.photoId === null;
+}
+
+export function summarize(punches: readonly Punch[], now: Date, missingTimeOutHours: number, photoRequired = false): DtrSummary {
   const thisWeek = weekStart(now);
   const weeks = buildHistory(punches, now, missingTimeOutHours);
   const sessions = weeks.flatMap((w) => w.days.flatMap((d) => d.sessions));
@@ -39,6 +49,7 @@ export function summarize(punches: readonly Punch[], now: Date, missingTimeOutHo
     weekMinutes: weeks.find((w) => w.weekStart === thisWeek)?.minutes ?? 0,
     doubtfulPunches: punches.filter((p) => p.doubtfulTime).length,
     missingTimeOuts: sessions.filter((s) => s.missingTimeOut).length,
+    noPhotoPunches: punches.filter((p) => noPhoto(p, photoRequired)).length,
   };
 }
 

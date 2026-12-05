@@ -193,18 +193,31 @@ describe('DTR service (FR-DTR-01 to FR-DTR-04, FR-DTR-08, FR-DTR-09)', () => {
       await company(true);
       selfie = { ok: false, reason: 'cancelled' };
       expect(await service().timeIn(at('2026-10-26T00:00:00Z'))).toEqual({ ok: false, reason: 'photo-cancelled' });
-      selfie = { ok: false, reason: 'denied' };
-      expect(await service().timeIn(at('2026-10-26T00:00:00Z'))).toEqual({ ok: false, reason: 'photo-denied' });
       const local = await TestBed.inject(LocalDbService).db();
       expect(await listOutbox(local, OJT)).toEqual([]);
       expect(written.size).toBe(0);
     });
 
+    for (const reason of ['denied', 'failed'] as const) {
+      it(`TC-ST-Q-SF-01 (unit part, D-81): if the camera is ${reason}, the punch is saved with no photo`, async () => {
+        await company(true);
+        selfie = { ok: false, reason };
+        const result = await service().timeIn(at('2026-10-26T00:00:00Z'));
+        expect(result).toMatchObject({ ok: true, noPhoto: true, punch: { photoId: null, type: 'in' } });
+        const local = await TestBed.inject(LocalDbService).db();
+        expect((await listOutbox(local, OJT)).map((op) => op.entity)).toEqual(['punches']);
+        expect(written.size).toBe(0);
+        expect(await service().summary(OJT, at('2026-10-26T01:00:00Z'))).toMatchObject({ noPhotoPunches: 1 });
+      });
+    }
+
     it('TC-SI-FILE-01 (unit part): if the company does not require a photo, the camera does not open', async () => {
       await company(false);
       const result = await service().timeIn(at('2026-10-26T00:00:00Z'));
       expect(result.ok && result.punch.photoId).toBeNull();
+      expect(result.ok && result.noPhoto).toBe(false);
       expect(takeSelfie).not.toHaveBeenCalled();
+      expect(await service().summary(OJT, at('2026-10-26T01:00:00Z'))).toMatchObject({ noPhotoPunches: 0 });
     });
 
     it('TC-SI-FILE-01 (unit part): the rule check comes first, so a rejected punch does not open the camera', async () => {

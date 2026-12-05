@@ -43,6 +43,9 @@ interface OjtRow extends AssignedOjt {
                 @if (row.summary.missingTimeOuts > 0) {
                   <ion-badge color="danger">{{ text.missing(row.summary.missingTimeOuts) }}</ion-badge>
                 }
+                @if (row.summary.noPhotoPunches > 0) {
+                  <ion-badge color="warning">{{ text.noPhoto(row.summary.noPhotoPunches) }}</ion-badge>
+                }
               </p>
             </ion-label>
           </ion-item>

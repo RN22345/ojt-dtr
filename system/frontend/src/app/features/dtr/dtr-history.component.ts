@@ -6,7 +6,7 @@ import { Punch } from '../../data/repositories/punch.repository';
 import { STRINGS } from '../../shared/strings';
 import { SyncBadgeComponent } from '../../shared/ui/sync-badge.component';
 import { dateLabel, duration, timeOfDay } from '../../shared/utils/format';
-import { HistoryWeek } from './dtr-history';
+import { HistoryWeek, noPhoto } from './dtr-history';
 
 @Component({
   selector: 'app-dtr-history',
@@ -42,6 +42,9 @@ import { HistoryWeek } from './dtr-history';
                     }
                     @if (showDoubtful() && (s.timeIn.doubtfulTime || s.timeOut?.doubtfulTime)) {
                       <ion-badge color="tertiary">{{ text.doubtfulTime }}</ion-badge>
+                    }
+                    @if (noPhoto(s.timeIn, photoRequired()) || noPhoto(s.timeOut, photoRequired())) {
+                      <ion-badge color="warning">{{ text.noPhotoFlag }}</ion-badge>
                     }
                     @if (s.timeIn.lat === null) {
                       <ion-badge color="light">{{ text.noLocationFlag }}</ion-badge>
@@ -141,10 +144,13 @@ export class DtrHistoryComponent {
   readonly weeks = input.required<HistoryWeek[]>();
   /** FR-DTR-11: true on the facilitator view only. */
   readonly showDoubtful = input(false);
+  /** D-81: true if the company of the OJT requires a photo. Then a punch with no photo shows "No photo". */
+  readonly photoRequired = input(false);
 
   protected readonly text = STRINGS.dtr;
   protected readonly date = dateLabel;
   protected readonly duration = duration;
+  protected readonly noPhoto = noPhoto;
 
   protected time(p: Punch): string {
     return timeOfDay(p.deviceTime);

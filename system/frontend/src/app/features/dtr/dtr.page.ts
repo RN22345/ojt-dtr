@@ -166,7 +166,8 @@ export class DtrPage {
         const saved = this.text.saved[result.punch.type];
         // FR-NOTI-01 and FR-NOTI-02: the reminders follow the punch state. Do not wait for them.
         void this.reminders.refresh();
-        await this.toast(result.noLocation ? `${saved} ${this.text.noLocation}` : saved, 'success');
+        const notes = [saved, result.noPhoto ? this.text.noPhoto : '', result.noLocation ? this.text.noLocation : ''];
+        await this.toast(notes.filter(Boolean).join(' '), result.noPhoto ? 'warning' : 'success');
       } else {
         await this.toast(this.text.failure[result.reason], 'danger');
       }
@@ -195,8 +196,9 @@ export class DtrPage {
     this.openSince.set(open ? timeOfDay(String(open.timeIn.time)) : null);
   }
 
-  private async toast(message: string, color: 'success' | 'danger'): Promise<void> {
-    const t = await this.toasts.create({ message, color, duration: 2500, position: 'top' });
+  private async toast(message: string, color: 'success' | 'warning' | 'danger'): Promise<void> {
+    // A warning has more text, so it stays longer.
+    const t = await this.toasts.create({ message, color, duration: color === 'warning' ? 5000 : 2500, position: 'top' });
     await t.present();
   }
 }
