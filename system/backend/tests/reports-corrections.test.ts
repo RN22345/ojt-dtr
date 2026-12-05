@@ -200,6 +200,47 @@ describe('TC-CI-RPT-02 first decision wins (FR-RPT-05, FR-COR-02)', () => {
     expect(second).toMatchObject({ result: 'conflict', cause: 'decided' });
     expect(second.record?.['status']).toBe('rejected');
   });
+
+  // ACID review (crud-acid-matrix.md, section 3): two decisions at the same time, in two server transactions.
+  it('TC-CI-RPT-02 (isolation): two report decisions at the same time give one applied and one conflict', async () => {
+    const week = await freeWeek(ojt4);
+    const reportId = await newReport(ojt4, week, CONTENT);
+    expect((await push(ojt4, [event(reportId, 'submit')]))[0].result).toBe('applied');
+    const [a, b] = await Promise.all([push(fac1, [event(reportId, 'approve')]), push(fac1, [event(reportId, 'return', 'Add the details.')])]);
+    expect([a[0].result, b[0].result].sort()).toEqual(['applied', 'conflict']);
+    const { data } = await fac1.from('report_events').select('action').eq('report_id', reportId).neq('action', 'submit');
+    expect(data).toHaveLength(1);
+  });
+
+  it('TC-CI-RPT-02 (isolation): two approvals of one correction at the same time make one correction punch', async () => {
+    const id = randomUUID();
+    const created = await push(ojt4, [
+      op('correction_requests', 'create', id, {
+        id,
+        ojt_id: SEED.ojt4.id,
+        kind: 'add',
+        punch_type: 'in',
+        requested_time: manilaTime('2026-10-05', 0, 8),
+        reason: 'I forgot the time-in.',
+      }),
+    ]);
+    expect(created[0].result).toBe('applied');
+    const approve = () => push(fac1, [op('correction_requests', 'update', id, { decided_device_id: 'l2-test-device', status: 'approved' })]);
+    const [a, b] = await Promise.all([approve(), approve()]);
+    expect([a[0].result, b[0].result].sort()).toEqual(['applied', 'conflict']);
+    const { data } = await fac1.from('punches').select('id').eq('correction_id', id);
+    expect(data).toHaveLength(1);
+  });
+
+  it('TC-CI-SYNC-01 (isolation): the same op_id sent two times at the same time is applied one time', async () => {
+    const week = await freeWeek(ojt4);
+    const p = punch(week, 2, 8, 'in');
+    const same = op('punches', 'create', p['id'] as string, p);
+    const [a, b] = await Promise.all([push(ojt4, [same]), push(ojt4, [same])]);
+    expect([a[0].result, b[0].result].sort()).toEqual(['applied', 'duplicate']);
+    const { data } = await ojt4.from('punches').select('id').eq('id', p['id'] as string);
+    expect(data).toHaveLength(1);
+  });
 });
 
 describe('TC-CI-AUD-01 audit entries (FR-AUD-01, QR-SE-07) and correction rules (FR-COR-01 to FR-COR-03)', () => {
