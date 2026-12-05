@@ -142,7 +142,7 @@ function matches(filter: Filter, status: string): boolean {
       font-weight: 600;
       font-size: 0.75rem;
       min-width: 0;
-      min-height: 40px;
+      min-height: 48px;
       --padding-start: 5px;
       --padding-end: 5px;
     }
@@ -201,7 +201,7 @@ function matches(filter: Filter, status: string): boolean {
     }
     .new-report {
       margin: 16px 0;
-      min-height: 46px;
+      min-height: 48px;
       --background-hover: var(--ion-color-primary-tint);
       --background-activated: var(--ion-color-primary-shade);
       --color: var(--ion-color-primary-contrast);

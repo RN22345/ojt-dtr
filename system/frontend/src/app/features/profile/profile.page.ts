@@ -190,7 +190,7 @@ addIcons({ logOutOutline, personOutline });
     }
     ion-button {
       margin-top: 12px;
-      min-height: 44px;
+      min-height: 48px;
       --box-shadow: none;
     }
     .gap {

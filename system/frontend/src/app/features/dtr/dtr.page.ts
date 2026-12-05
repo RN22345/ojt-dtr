@@ -119,7 +119,7 @@ import { DtrService } from './dtr.service';
       --border-radius: 8px;
       --padding-start: 8px;
       --padding-end: 8px;
-      min-height: 44px;
+      min-height: 48px;
       margin: 9px 0 0;
       font-size: 0.875rem;
     }

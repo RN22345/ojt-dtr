@@ -239,6 +239,9 @@ function toSmallDataUrl(file: File): Promise<string> {
       top: -6px;
       right: -6px;
       margin: 0;
+      /* QR-IC-03: a touch target of 48 x 48 dp. */
+      min-width: 48px;
+      min-height: 48px;
     }
     .unsaved {
       margin-bottom: 0;
@@ -252,7 +255,7 @@ function toSmallDataUrl(file: File): Promise<string> {
     }
     .actions ion-button {
       margin: 0;
-      min-height: 44px;
+      min-height: 48px;
     }
     ion-list {
       padding: 0;
