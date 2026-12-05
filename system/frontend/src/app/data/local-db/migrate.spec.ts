@@ -77,4 +77,34 @@ describe('TC-CI-DB-01 local migrations (FR-SYNC-01, QR-FL-04)', () => {
       db.run("insert into user_profile (id, role, full_name, status, sync_status) values ('a', 'ojt', 'A', 'active', 'lost')"),
     ).rejects.toThrow();
   });
+
+  it('TC-CI-DB-01 (DEF-024) a write during an open transaction waits, and a rollback does not remove it', async () => {
+    await db.execute('create table t (a text)');
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const failing = db.transaction(async (tx) => {
+      await tx.run("insert into t values ('rolled-back')");
+      await gate;
+      throw new Error('stop');
+    });
+    // These calls start while the first transaction is open.
+    const write = db.run("insert into t values ('write')");
+    const other = db.transaction(async (tx) => tx.run("insert into t values ('other')"));
+    release();
+    await expect(failing).rejects.toThrow('stop');
+    await write;
+    await other;
+    expect((await db.query<{ a: string }>('select a from t order by rowid')).map((r) => r.a)).toEqual(['write', 'other']);
+  });
+
+  it('TC-CI-DB-01 (DEF-024) a transaction in a transaction uses the same transaction', async () => {
+    await db.execute('create table t (a text)');
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.transaction((inner) => inner.run("insert into t values ('x')"));
+        throw new Error('stop');
+      }),
+    ).rejects.toThrow('stop');
+    expect(await db.query('select a from t')).toEqual([]);
+  });
 });
