@@ -96,7 +96,7 @@ export const STRINGS = {
     discardConfirm: 'Discard this change? You cannot undo this.',
     cancel: 'Cancel',
     madeAt: (time: string) => `Made at ${time}`,
-    entity: { punches: 'Punch', weekly_reports: 'Weekly report', attachments: 'Photo' } as Record<string, string>,
+    entity: { punches: 'Punch', weekly_reports: 'Weekly report', attachments: 'Photo', profiles: 'Contact number' } as Record<string, string>,
     cause: {
       invalid_data: 'The server did not accept the data of this change.',
       file_missing: 'The photo file did not upload. Make sure that the photo is on this device, then try again.',

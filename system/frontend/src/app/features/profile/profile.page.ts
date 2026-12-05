@@ -1,16 +1,20 @@
 // Profile for OJT and facilitator: assignment, contact number, password change (FR-PROF-01, FR-PROF-02, FR-AUTH-06).
 // The mobile Log out button is here. It uses the logout flow of the page header (FR-AUTH-05).
+// The contact number change saves on the device and syncs later (FR-PROF-02, D-82).
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { IonButton, IonCheckbox, IonContent, IonIcon, IonInput, IonNote, ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { logOutOutline, personOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/auth/auth.service';
 import { homePath } from '../../core/auth/access';
+import { ProfileRepository } from '../../data/repositories/profile.repository';
+import { SyncService } from '../../data/sync/sync.service';
 import { WorkStore } from '../../data/store/work-store.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { STRINGS } from '../../shared/strings';
 import { FAC_STRINGS } from '../../shared/strings-fac';
 import { UI_STRINGS } from '../../shared/strings-ui';
+import { isValidContactNo } from '../../shared/utils/contact-no';
 import { dateLabel } from '../../shared/utils/format';
 
 const MIN_PASSWORD = 8;
@@ -37,9 +41,6 @@ addIcons({ logOutOutline, personOutline });
             @if (me().email; as email) {
               <div><dt>{{ text.email }}</dt><dd>{{ email }}</dd></div>
             }
-            @if (me().contactNumber; as contact) {
-              <div><dt>{{ text.contact }}</dt><dd>{{ contact }}</dd></div>
-            }
             <div><dt>{{ text.company }}</dt><dd>{{ me().companyName }}</dd></div>
             <div><dt>{{ text.facilitator }}</dt><dd>{{ me().facilitatorName }}</dd></div>
             <div><dt>{{ text.batch }}</dt><dd>{{ me().batchName }}</dd></div>
@@ -51,6 +52,14 @@ addIcons({ logOutOutline, personOutline });
         } @else {
           <p>{{ text.assignedOjts(store.assignedOjts().length) }}</p>
         }
+
+        <div class="contact">
+          <ion-input [label]="text.contact" labelPlacement="floating" fill="outline" type="tel" inputmode="tel" autocomplete="tel"
+            [maxlength]="20" [helperText]="text.contactHint" [errorText]="contactError()" [class.ion-touched]="contactTouched()"
+            [class.ion-invalid]="!!contactError()" [value]="contact()" (ionInput)="contact.set($any($event).detail.value ?? '')"
+            (ionBlur)="contactTouched.set(true)" data-testid="contact" />
+          <ion-button [disabled]="!canSaveContact()" (click)="saveContact()" data-testid="contact-save">{{ text.save }}</ion-button>
+        </div>
 
         <details class="password">
           <summary>{{ text.password }}</summary>
@@ -166,6 +175,7 @@ addIcons({ logOutOutline, personOutline });
     }
     details[open] summary { margin-bottom: 8px; }
     .version { text-align: center; font-size: 0.75rem; }
+    .contact { margin-top: 18px; }
     ion-input {
       font-size: 0.875rem;
       --border-radius: 7px;
@@ -205,6 +215,8 @@ export class ProfilePage {
   protected readonly auth = inject(AuthService);
   protected readonly store = inject(WorkStore);
   private readonly toasts = inject(ToastController);
+  private readonly profiles = inject(ProfileRepository);
+  private readonly sync = inject(SyncService);
 
   protected readonly me = this.store.me;
   protected readonly isOjt = computed(() => this.auth.role() === 'ojt');
@@ -213,6 +225,18 @@ export class ProfilePage {
     const role = this.auth.role();
     return role ? this.text.role[role] : '';
   });
+
+  /** FR-PROF-02: the contact number in the field, and the value on the device. */
+  protected readonly contact = signal('');
+  private readonly savedContact = signal('');
+  protected readonly contactTouched = signal(false);
+  protected readonly contactBusy = signal(false);
+  protected readonly contactError = computed(() =>
+    this.contactTouched() && !isValidContactNo(this.contact()) ? this.text.contactInvalid : '',
+  );
+  protected readonly canSaveContact = computed(
+    () => !this.contactBusy() && isValidContactNo(this.contact()) && this.contact().trim() !== this.savedContact(),
+  );
 
   protected readonly current = signal('');
   protected readonly next = signal('');
@@ -260,6 +284,46 @@ export class ProfilePage {
     }
     return this.next() === this.confirm() ? null : t.mismatch;
   });
+
+  constructor() {
+    void this.loadContact();
+  }
+
+  /** FR-PROF-02 (D-82): saves on the device first. The sync sends the change when the network is available. */
+  protected async saveContact(): Promise<void> {
+    const id = this.auth.profile()?.id;
+    if (!id) {
+      return;
+    }
+    this.contactBusy.set(true);
+    try {
+      if (await this.profiles.saveContactNo(id, this.contact())) {
+        this.savedContact.set(this.contact().trim());
+        this.contact.set(this.contact().trim());
+        this.contactTouched.set(false);
+        this.sync.changed();
+        await this.toast(this.text.contactSaved, 'success');
+      } else {
+        await this.toast(this.text.contactNotReady, 'warning');
+      }
+    } finally {
+      this.contactBusy.set(false);
+    }
+  }
+
+  private async loadContact(): Promise<void> {
+    const id = this.auth.profile()?.id;
+    if (!id) {
+      return;
+    }
+    try {
+      const value = await this.profiles.contactNo(id);
+      this.savedContact.set(value);
+      this.contact.set(value);
+    } catch {
+      // No local database (for example, the web build). The field stays empty.
+    }
+  }
 
   protected async changePassword(): Promise<void> {
     this.busy.set(true);

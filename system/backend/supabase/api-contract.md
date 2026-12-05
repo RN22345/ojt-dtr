@@ -103,7 +103,7 @@ Response: `{server_time, results: [{op_id, result, cause, record}]}`, one result
 
 Cause codes of `rejected`: `file_missing` (attachment: no file in Storage at `storage_key`; the client must upload the file first), `invalid_data` (missing, wrong type, out of range, or not ISO 8601), `invalid_reference` (photo or other reference not found or not own), `forbidden` (wrong role or wrong owner, or a client correction punch), `id_conflict` (the ID belongs to a different user), `append_only` (punch or attachment update or delete), `not_found`, `not_editable` (report not in `draft` or `returned`), `unsupported` (entity or operation type), `incomplete` (submit with no text in `tasks_done` or `skills_learned`), `remark_required` (a return or a rejection with no remark), `too_many_photos` (a sixth photo for one report).
 
-Entities (S2 and S3):
+Entities (S2, S3, and S4):
 
 | Entity | Operations | Rules |
 |---|---|---|
@@ -112,6 +112,7 @@ Entities (S2 and S3):
 | `report_events` | `create` | Payload: `id`, `report_id`, `action`, `remark`, `device_id` (necessary, 1 to 200 characters). `submit`: the OJT of the report, status `draft` or `returned`, text in `tasks_done` and `skills_learned`. `approve` and `return`: the active facilitator of the OJT, status `submitted` (else `conflict`, cause `decided`); `return` needs a remark. `approve` sets `approved = true` on the punches of the week (Asia/Manila, FR-RPT-07). Each action writes a notification (D-67). |
 | `correction_requests` | `create`, `update` (decision) | `create`: OJT only. Payload: `id`, `ojt_id`, `kind`, `punch_id` (kind `change`, an own punch), `punch_type` (kind `add`), `requested_time` (not more than 2 minutes after the server time), `reason` (1 to 1000 characters). `update`: the active facilitator of the OJT. Payload: `status` (`approved` or `rejected`), `remark` (needed for `rejected`), `decided_device_id` (necessary, 1 to 200 characters). Not `pending`: `conflict`, cause `decided`. `approved` makes a new punch with `correction_id` and, for kind `change`, `corrects_punch_id` (D-66). |
 | `notifications` | `update` | The owner only. Payload: `{read: true}`. Last write wins. |
+| `profiles` | `update` | S4 (FR-PROF-02, D-82, migration `20261205120000_s4_profile_contact`). OJT or facilitator, own row only (`entity_id` must be the caller, else `forbidden`). Payload: `{contact_no}` only, a text or null; other keys give `invalid_data`. The server trims the text, and an empty text clears the number. The column check `^[0-9+() -]{0,20}$` stays (`invalid_data`). Last write wins: `base_version` is not compared. The audit trigger records the change. |
 | `attachments` | `create` | OJT only. `owner_id` must be the caller. `storage_key` must be `<owner_id>/<id>.jpg`. The file must be in Storage. The server sets `size_bytes` from the Storage file. `report_id` (optional): an own report in `draft` or `returned`, five photos or less for each report (FR-RPT-03). An update gives `append_only`. Send the attachment operation before the punch or report that refers to it. |
 
 ### 5.2 `sync_pull`
