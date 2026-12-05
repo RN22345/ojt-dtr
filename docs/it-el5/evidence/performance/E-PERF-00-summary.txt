@@ -1,0 +1,7 @@
+Run: 2026-12-05T23:25:02+08:00
+Runs: 20 measured, 3 warm-up, one client, same data, EXPLAIN ANALYZE execution time.
+
+query | purpose | rows | before median ms | after median ms | change % | before range | after range
+Q-01 | Admin dashboard: logged minutes of each active OJT (FR-MON-03, admin_dashboard()) | 450 | 97.876 | 0.072 | 99.9 | 95.534-115.742 | 0.070-0.094
+Q-02 | Admin audit log: entries of one actor for one entity in a date range, newest first (FR-AUD-02) | 50 | 1.071 | 0.262 | 75.6 | 0.936-1.192 | 0.222-0.282
+Q-03 | Attendance board: first time-in today of each OJT (facilitator and admin monitoring, FR-MON-02) | 131 | 8.838 | 0.252 | 97.2 | 8.635-9.065 | 0.213-0.477
