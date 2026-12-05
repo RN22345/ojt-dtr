@@ -19,7 +19,7 @@ Test environments:
 - Local Supabase stack in Docker: backend L2 tests (2026-12-05).
 - Browser (Edge, desktop width): axe on the admin web (2026-11-25).
 - Supabase project `dev`: load test and security advisor (2026-11-25).
-- Lab database (local PostgreSQL 17.8, 93,700 synthetic rows) for the IT EL5 course. These results are related evidence only. They did not run on `dev` (section 5, notes 1 and 2).
+- Lab database (local PostgreSQL 17.8, 89,547 synthetic rows) for the IT EL5 course. These results are related evidence only. They did not run on `dev` (section 5, notes 1 and 2).
 
 No real phone, no second tester, and no Mac were available. All device tests ran on the emulator.
 
@@ -190,7 +190,7 @@ Priority is in the second column. A result with "Part" means that a named part o
 
 Notes:
 
-1. Lab evidence for QR-PE-03 and QR-PE-07 (IT EL5 load lab, `docs/it-el5/evidence/performance/`). It ran on a lab database (local PostgreSQL 17.8, 93,700 synthetic rows), not on `dev`. It gives query times (EXPLAIN ANALYZE, median of 20 runs), not API times. Q-01 (admin dashboard, logged minutes of each OJT): 97.9 ms before and 0.07 ms after the lab change. Q-02 (audit log of one actor): 1.07 ms before and 0.26 ms after. Q-03 (first time-in of each OJT today): 8.8 ms before and 0.25 ms after. This evidence shows that the queries stay fast at 10 times the seed volume after the lab change. It does not replace the `dev` result of TC-ST-Q-PE-03.
+1. Lab evidence for QR-PE-03 and QR-PE-07 (IT EL5 load lab, `docs/it-el5/evidence/performance/`). It ran on a lab database (local PostgreSQL 17.8, 89,547 synthetic rows), not on `dev`. It gives query times (EXPLAIN ANALYZE, median of 20 runs), not API times. Q-01 (admin dashboard, logged minutes of each OJT): 97.9 ms before and 0.07 ms after the lab change. Q-02 (audit log of one actor): 1.07 ms before and 0.26 ms after. Q-03 (first time-in of each OJT today): 8.8 ms before and 0.25 ms after. This evidence shows that the queries stay fast at 10 times the seed volume after the lab change. It does not replace the `dev` result of TC-ST-Q-PE-03.
 2. Lab evidence for QR-RE-05 and QR-RE-07 (`docs/it-el5/evidence/recovery/E-DR-01-restore-test.txt`). A `pg_dump` backup of the lab database restored in 1.9 s with equal row counts (PASS). It shows the method. It is not the restore test of TC-ST-Q-RE-02 and TC-ST-Q-RE-04: those need the backup of `dev` (encrypted, `backup.yml`) and its passphrase. It does not close QR-RE-05.
 3. Counts of the 54 quality requirements: 30 Pass (QR-RE-01 passes for now only; QR-SE-08 passes from S1), 12 Part, 1 Pending (QR-RE-06), 1 Not met (QR-RE-05), 10 Not measured (QR-FS-01, QR-PE-02, QR-PE-06, QR-IC-01, QR-IC-02, QR-IC-05, QR-SE-02, QR-SE-10, QR-MA-02, QR-FL-03).
 
