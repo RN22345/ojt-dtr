@@ -22,9 +22,9 @@ export type PunchFailure = 'session-open' | 'no-open-session' | 'not-ojt' | 'pho
 
 /**
  * `noPhoto`: D-81 (QR-SF-05). The company requires a photo, but the camera permission was denied or the camera
- * failed. The punch is saved with no photo, and the facilitator sees the "No photo" flag.
+ * failed (the value gives which). The punch is saved with no photo, and the facilitator sees the "No photo" flag.
  */
-export type PunchResult = { ok: true; punch: Punch; noLocation: boolean; noPhoto: boolean } | { ok: false; reason: PunchFailure };
+export type PunchResult = { ok: true; punch: Punch; noLocation: boolean; noPhoto: false | 'denied' | 'failed' } | { ok: false; reason: PunchFailure };
 
 export interface DtrSession extends WorkSession {
   /** FR-DTR-09 (D-37). */
@@ -105,8 +105,8 @@ export class DtrService {
       return { ok: false, reason: 'photo-cancelled' };
     }
     // D-81: a denied permission or a camera fault does not stop the punch.
-    const noPhoto = selfie === 'denied' || selfie === 'failed';
-    const photo = noPhoto ? null : selfie;
+    const noPhoto = selfie === 'denied' || selfie === 'failed' ? selfie : false;
+    const photo = noPhoto ? null : (selfie as LocalPhoto | null);
     const [context, location] = await Promise.all([this.device.context(), locating]);
     const punch = await this.punches.saveNew(newPunch(profile.id, type, now, context, location, photo), profile.id, photo);
     this.sync.changed();

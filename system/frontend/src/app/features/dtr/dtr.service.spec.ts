@@ -203,7 +203,7 @@ describe('DTR service (FR-DTR-01 to FR-DTR-04, FR-DTR-08, FR-DTR-09)', () => {
         await company(true);
         selfie = { ok: false, reason };
         const result = await service().timeIn(at('2026-10-26T00:00:00Z'));
-        expect(result).toMatchObject({ ok: true, noPhoto: true, punch: { photoId: null, type: 'in' } });
+        expect(result).toMatchObject({ ok: true, noPhoto: reason, punch: { photoId: null, type: 'in' } });
         const local = await TestBed.inject(LocalDbService).db();
         expect((await listOutbox(local, OJT)).map((op) => op.entity)).toEqual(['punches']);
         expect(written.size).toBe(0);

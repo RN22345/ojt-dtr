@@ -57,7 +57,10 @@ export const STRINGS = {
     calendarHours: (hours: number, minutes: number) => [hours ? `${hours}h` : '', minutes ? `${minutes}m` : ''].filter(Boolean).join(' '),
     saved: { in: 'Time-in saved. It will sync.', out: 'Time-out saved. It will sync.' },
     noLocation: 'The location was not available. The punch is saved without a location.',
-    noPhoto: 'Saved with no photo. Give the camera permission in the Android settings for the next punch.',
+    noPhoto: {
+      denied: 'Saved with no photo. Give the camera permission in the Android settings for the next punch.',
+      failed: 'Saved with no photo, because the camera did not operate. Your facilitator sees "No photo".',
+    },
     failure: {
       'session-open': 'You have an open work session. Record a time-out first.',
       'no-open-session': 'You have no open work session. Record a time-in first.',

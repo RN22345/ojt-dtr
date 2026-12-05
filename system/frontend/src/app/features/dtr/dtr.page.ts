@@ -166,7 +166,7 @@ export class DtrPage {
         const saved = this.text.saved[result.punch.type];
         // FR-NOTI-01 and FR-NOTI-02: the reminders follow the punch state. Do not wait for them.
         void this.reminders.refresh();
-        const notes = [saved, result.noPhoto ? this.text.noPhoto : '', result.noLocation ? this.text.noLocation : ''];
+        const notes = [saved, result.noPhoto ? this.text.noPhoto[result.noPhoto] : '', result.noLocation ? this.text.noLocation : ''];
         await this.toast(notes.filter(Boolean).join(' '), result.noPhoto ? 'warning' : 'success');
       } else {
         await this.toast(this.text.failure[result.reason], 'danger');
