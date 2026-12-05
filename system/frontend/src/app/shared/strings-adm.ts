@@ -100,6 +100,7 @@ export const ADM_STRINGS = {
     missingColumns: (names: string) => `The file does not have these columns: ${names}.`,
     tooMany: (max: number) => `The file has too many rows. Import ${max} rows or less at one time.`,
     readFailed: 'The app cannot read the file. Select a CSV file.',
+    unclosedQuote: 'The file has a quote (") with no end quote. Correct the file, then select it again.',
     duplicateEmail: 'email: The same e-mail address is on an earlier row.',
     summary: (ready: number, invalid: number) => `${ready} ${ready === 1 ? 'row is' : 'rows are'} ready. ${invalid} ${invalid === 1 ? 'row has' : 'rows have'} errors and will not be imported.`,
     start: (n: number) => `Create ${n} ${n === 1 ? 'account' : 'accounts'}`,

@@ -24,28 +24,52 @@ export type ImportParse = { ok: true; rows: ImportRow[] } | { ok: false; error: 
  * A byte order mark at the start is removed. Empty lines are ignored.
  */
 export function parseCsv(text: string): string[][] {
+  return readCsv(text).records.map((r) => r.cells);
+}
+
+/** One CSV record and the file line where it starts (a quoted line break makes a record of more lines). */
+interface CsvRecord {
+  cells: string[];
+  line: number;
+}
+
+/** The records, and `unclosed` = true if the file ends in a quoted field (a quote with no end quote). */
+function readCsv(text: string): { records: CsvRecord[]; unclosed: boolean } {
   const src = text.replace(/^\uFEFF/, '');
-  const state: CsvState = { records: [], record: [], field: '', quoted: false };
+  const state: CsvState = { records: [], record: [], field: '', quoted: false, line: 1, recordLine: 1 };
   for (let i = 0; i < src.length; i++) {
     i = state.quoted ? quotedChar(state, src, i) : plainChar(state, src, i);
   }
+  const unclosed = state.quoted;
   if (state.field !== '' || state.record.length > 0) {
     endRecord(state);
   }
-  return state.records;
+  return { records: state.records, unclosed };
 }
 
 interface CsvState {
-  records: string[][];
+  records: CsvRecord[];
   record: string[];
   field: string;
   quoted: boolean;
+  /** The current file line. */
+  line: number;
+  /** The file line where the current record starts. */
+  recordLine: number;
+}
+
+/** True if the character at `i` ends a line: LF, or a CR with no LF after it. */
+function isLineEnd(src: string, i: number): boolean {
+  return src[i] === '\n' || (src[i] === '\r' && src[i + 1] !== '\n');
 }
 
 /** One character in a quoted field. Gives the index of the last character that it used. */
 function quotedChar(state: CsvState, src: string, i: number): number {
   if (src[i] !== '"') {
     state.field += src[i];
+    if (isLineEnd(src, i)) {
+      state.line++;
+    }
   } else if (src[i + 1] === '"') {
     state.field += '"';
     return i + 1;
@@ -65,6 +89,8 @@ function plainChar(state: CsvState, src: string, i: number): number {
     state.field = '';
   } else if (c === '\n' || c === '\r') {
     endRecord(state);
+    state.line++;
+    state.recordLine = state.line;
     return c === '\r' && src[i + 1] === '\n' ? i + 1 : i;
   } else {
     state.field += c;
@@ -75,7 +101,7 @@ function plainChar(state: CsvState, src: string, i: number): number {
 function endRecord(state: CsvState): void {
   state.record.push(state.field);
   if (state.record.length > 1 || state.record[0] !== '') {
-    state.records.push(state.record);
+    state.records.push({ cells: state.record, line: state.recordLine });
   }
   state.record = [];
   state.field = '';
@@ -84,11 +110,15 @@ function endRecord(state: CsvState): void {
 /** Reads the CSV text of a user import. Gives the checked rows, or the error of the whole file. */
 export function parseUserImport(text: string): ImportParse {
   const t = ADM_STRINGS.importUsers;
-  const [header, ...data] = parseCsv(text);
+  const csv = readCsv(text);
+  if (csv.unclosed) {
+    return { ok: false, error: t.unclosedQuote };
+  }
+  const [header, ...data] = csv.records;
   if (!header) {
     return { ok: false, error: t.empty };
   }
-  const names = header.map((h) => h.trim().toLowerCase());
+  const names = header.cells.map((h) => h.trim().toLowerCase());
   const missing = REQUIRED_COLUMNS.filter((c) => !names.includes(c));
   if (missing.length > 0) {
     return { ok: false, error: t.missingColumns(missing.join(', ')) };
@@ -101,7 +131,7 @@ export function parseUserImport(text: string): ImportParse {
   }
   const index = (c: string): number => names.indexOf(c);
   const seen = new Set<string>();
-  const rows = data.map((cells, i): ImportRow => {
+  const rows = data.map(({ cells, line }): ImportRow => {
     const cell = (c: string): string => (index(c) >= 0 ? (cells[index(c)] ?? '').trim() : '');
     const form: UserForm = {
       email: cell('email').toLowerCase(),
@@ -115,7 +145,7 @@ export function parseUserImport(text: string): ImportParse {
       errors.push(t.duplicateEmail);
     }
     seen.add(form.email);
-    return { line: i + 2, form, errors };
+    return { line, form, errors };
   });
   return { ok: true, rows };
 }

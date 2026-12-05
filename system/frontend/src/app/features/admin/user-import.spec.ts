@@ -56,4 +56,14 @@ describe('TC-CI-ADM-02 (unit part): user import rows (FR-ADM-05)', () => {
     const many = Array.from({ length: 501 }, (_, i) => `u${i}@plv.edu.ph,U ${i},ojt,password1`).join('\n');
     expect(parseUserImport(`email,full_name,role,password\n${many}`)).toEqual({ ok: false, error: t.tooMany(500) });
   });
+
+  it('(review fix) the line of a row is the file line, also after an empty line or a quoted line break', () => {
+    const result = parseUserImport(`${header}\n\nana@plv.edu.ph,"Ana\nCruz",ojt,password1,,\nben@plv.edu.ph,Ben,ojt,password1,,`);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.rows.map((r) => r.line)).toEqual([3, 5]);
+  });
+
+  it('(review fix) refuses a file that ends in a quoted field with no end quote', () => {
+    expect(parseUserImport(`${header}\nana@plv.edu.ph,"Ana,ojt,password1,,`)).toEqual({ ok: false, error: t.unclosedQuote });
+  });
 });
