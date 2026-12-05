@@ -190,6 +190,9 @@ import { AdminOnline } from './admin-online.service';
       color: var(--ion-color-medium-shade);
       font-size: 0.85rem;
     }
+    .adm-block {
+      display: block;
+    }
     @media (max-width: 520px) {
       .adm-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }

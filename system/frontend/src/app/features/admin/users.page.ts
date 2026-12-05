@@ -1,5 +1,7 @@
 // Admin users page (FR-ADM-01): list with search and role filter, create, change, deactivate or activate, reset password.
 // The form is inline. Its values stay when the app is offline or a save fails (TC-ST-ADM-02).
+// FR-ADM-05: import accounts from a CSV file. The page shows the checked rows first, then creates the
+// correct rows one at a time with the same server action as the "New user" form.
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AlertController, IonBadge, IonButton, IonInput, IonNote, IonSelect, IonSelectOption } from '@ionic/angular';
 import { AdminApi } from '../../data/admin/admin-api.service';
@@ -17,8 +19,16 @@ import {
 } from './admin-forms';
 import { AdminOnline } from './admin-online.service';
 import { AdminPageComponent } from './admin-page.component';
+import { ImportRow, parseUserImport } from './user-import';
 
-type Mode = 'create' | 'edit' | 'password' | null;
+type Mode = 'create' | 'edit' | 'password' | 'import' | null;
+
+type ImportResult = 'ready' | 'invalid' | 'created' | 'failed' | 'not-sent';
+
+interface ImportView extends ImportRow {
+  result: ImportResult;
+  reason: string;
+}
 
 @Component({
   selector: 'app-admin-users-page',
@@ -37,7 +47,60 @@ type Mode = 'create' | 'edit' | 'password' | null;
           }
         </ion-select>
         <ion-button (click)="open('create')" data-testid="new">{{ t.create }}</ion-button>
+        <ion-button fill="outline" (click)="open('import')" data-testid="import">{{ imp.open }}</ion-button>
       </div>
+
+      @if (mode() === 'import') {
+        <section class="adm-form" data-testid="import-form">
+          <h2>{{ imp.title }}</h2>
+          <p class="adm-muted adm-wide">{{ imp.help }}</p>
+          <label class="adm-wide">
+            {{ imp.file }}
+            <input type="file" accept=".csv,text/csv" [disabled]="busy()" (change)="pickFile($event)" data-testid="import-file" />
+          </label>
+          @if (importRows().length > 0) {
+            <p class="adm-wide" data-testid="import-summary">{{ imp.summary(readyCount(), invalidCount()) }}</p>
+            <div class="adm-scroll adm-wide" tabindex="0">
+              <table class="adm-table" data-testid="import-table">
+                <thead>
+                  <tr>
+                    <th>{{ imp.line }}</th>
+                    <th>{{ t.email }}</th>
+                    <th>{{ t.fullName }}</th>
+                    <th>{{ t.role }}</th>
+                    <th>{{ imp.result }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of importRows(); track r.line) {
+                    <tr>
+                      <td>{{ r.line }}</td>
+                      <td>{{ r.form.email }}</td>
+                      <td>{{ r.form.fullName }}</td>
+                      <td>{{ r.form.role ? s.roles[r.form.role] : '-' }}</td>
+                      <td>
+                        @if (r.result === 'invalid') {
+                          @for (e of r.errors; track e) {
+                            <ion-note color="danger" class="adm-block">{{ e }}</ion-note>
+                          }
+                        } @else {
+                          <ion-note [color]="resultColor(r.result)">{{ resultText(r) }}</ion-note>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <div class="adm-actions adm-wide">
+            <ion-button [disabled]="!canSave() || readyCount() === 0" (click)="runImport()" data-testid="import-start">
+              {{ busy() ? s.saving : imp.start(readyCount()) }}
+            </ion-button>
+            <ion-button fill="outline" [disabled]="busy()" (click)="close()">{{ s.cancel }}</ion-button>
+          </div>
+        </section>
+      }
 
       @if (mode() === 'create' || mode() === 'edit') {
         <form class="adm-form" (submit)="$event.preventDefault(); save()" novalidate data-testid="form">
@@ -157,6 +220,7 @@ export class AdminUsersPage implements OnInit {
   protected readonly pages = STRINGS.pages;
   protected readonly s = ADM_STRINGS;
   protected readonly t = ADM_STRINGS.users;
+  protected readonly imp = ADM_STRINGS.importUsers;
   protected readonly roles: AdminRole[] = ['ojt', 'facilitator', 'admin'];
 
   protected readonly users = signal<AdminUser[]>([]);
@@ -172,6 +236,10 @@ export class AdminUsersPage implements OnInit {
   protected readonly form = signal<UserForm>(EMPTY_USER);
   protected readonly newPassword = signal('');
   protected readonly submitted = signal(false);
+  /** FR-ADM-05: the rows of the selected CSV file and the result of each row. */
+  protected readonly importRows = signal<ImportView[]>([]);
+  protected readonly readyCount = computed(() => this.importRows().filter((r) => r.result === 'ready').length);
+  protected readonly invalidCount = computed(() => this.importRows().filter((r) => r.result === 'invalid').length);
 
   protected readonly visible = computed(() => filterUsers(this.users(), this.search(), this.roleFilter()));
   private readonly errors = computed(() => validateUser(this.form(), this.mode() === 'edit' ? 'edit' : 'create'));
@@ -195,6 +263,7 @@ export class AdminUsersPage implements OnInit {
     this.error.set('');
     this.notice.set('');
     this.newPassword.set('');
+    this.importRows.set([]);
     this.form.set(
       user ? { ...EMPTY_USER, fullName: user.fullName, contactNo: user.contactNo ?? '', role: user.role } : EMPTY_USER,
     );
@@ -251,6 +320,91 @@ export class AdminUsersPage implements OnInit {
         this.t.created,
       );
     }
+  }
+
+  /** FR-ADM-05: reads and checks the CSV file. Nothing goes to the server here. */
+  protected async pickFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    this.error.set('');
+    this.notice.set('');
+    this.importRows.set([]);
+    if (!file) {
+      return;
+    }
+    let parsed;
+    try {
+      parsed = parseUserImport(await file.text());
+    } catch {
+      this.error.set(this.imp.readFailed);
+      return;
+    } finally {
+      // The same file can be selected again after a change.
+      input.value = '';
+    }
+    if (!parsed.ok) {
+      this.error.set(parsed.error);
+      return;
+    }
+    this.importRows.set(
+      parsed.rows.map((r) => ({ ...r, result: r.errors.length > 0 ? 'invalid' : 'ready', reason: '' })),
+    );
+  }
+
+  /** FR-ADM-05: creates the ready rows one at a time. A failed row does not stop the next rows. */
+  protected async runImport(): Promise<void> {
+    if (!this.canSave()) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      for (const row of this.importRows()) {
+        if (row.result === 'ready') {
+          this.setImportResult(row.line, ...(await this.importOne(row)));
+        }
+      }
+      const rows = this.importRows();
+      const created = rows.filter((r) => r.result === 'created').length;
+      const failed = rows.filter((r) => r.result === 'failed' || r.result === 'not-sent').length;
+      this.notice.set(this.imp.done(created, failed));
+      await this.load();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async importOne(row: ImportView): Promise<[ImportResult, string]> {
+    if (!this.online.online()) {
+      return ['not-sent', ''];
+    }
+    const f = row.form;
+    try {
+      await this.api.createUser({ email: f.email, password: f.password, fullName: f.fullName, contactNo: f.contactNo, role: f.role as AdminRole });
+      return ['created', ''];
+    } catch (e) {
+      return ['failed', errorMessage(e)];
+    }
+  }
+
+  private setImportResult(line: number, result: ImportResult, reason: string): void {
+    this.importRows.update((rows) => rows.map((r) => (r.line === line ? { ...r, result, reason } : r)));
+  }
+
+  protected resultText(row: ImportView): string {
+    const texts: Record<ImportResult, string> = {
+      ready: this.imp.ready,
+      invalid: '',
+      created: this.imp.created,
+      failed: this.imp.failed(row.reason),
+      'not-sent': this.imp.notSent,
+    };
+    return texts[row.result];
+  }
+
+  protected resultColor(result: ImportResult): string {
+    return result === 'created' ? 'success' : result === 'ready' ? 'medium' : 'danger';
   }
 
   protected async savePassword(): Promise<void> {
