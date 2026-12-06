@@ -112,6 +112,7 @@ This document gives the functional requirements (FR) of the OJT-DTR system. The 
 |---|---|---|---|---|---|
 | FR-AUD-01 | The system must record an audit entry for each approval, return, rejection, correction, user change, and assignment change. | All | Server | Not applicable | Must |
 | FR-AUD-02 | The web app should let the admin see and filter the audit log. | A | W | No | Should |
+| FR-AUD-03 | The system could copy each new audit entry to a document store (MongoDB Atlas, collection `activity_log`) for activity analysis. The copy is best effort: a failure of the copy must not stop or change the audited action (D-86). | All | Server | Not applicable | Could |
 
 ## 12. SYNC: Offline sync
 
