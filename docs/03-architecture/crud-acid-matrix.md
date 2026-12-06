@@ -1,6 +1,6 @@
 # CRUD and ACID matrix
 
-Status: review of 2026-12-05 (branch `claude/project-thread-lmyu3c`). Sources: the migrations in `system/backend/supabase/migrations/`, the Edge Function `admin-users`, the frontend data layer `system/frontend/src/app/data/`, `data-model.md`, and `offline-sync-design.md`.
+Status: review of 2026-12-05 (branch `s5/release-and-it-el5`). Sources: the migrations in `system/backend/supabase/migrations/`, the Edge Function `admin-users`, the frontend data layer `system/frontend/src/app/data/`, `data-model.md`, and `offline-sync-design.md`.
 
 ## 1. How to read this file
 

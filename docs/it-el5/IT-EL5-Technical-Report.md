@@ -24,7 +24,7 @@ Submitted by [Group Number and Section]:
 | Project title | LogBound: An Offline-First OJT Weekly Report and Daily Time Record (DTR) Monitoring System |
 | Project group and section | [Group Number and Section] |
 | Report version and date | 1.0 (Rev 1) / [Submission Date]. Evidence cut-off: 2026-12-05. |
-| Repository location | https://github.com/RN22345/ojt-dtr (private repository, branch claude/project-thread-lmyu3c). [Read access for the instructor: the group must grant it.] |
+| Repository location | https://github.com/RN22345/ojt-dtr (private repository, branch s5/release-and-it-el5). [Read access for the instructor: the group must grant it.] |
 | Demonstration or deployment URL | Local deployment only. The admin web app runs with ng serve on localhost:8100. The Android app is a debug APK. The backend is the Supabase project ojt-dtr-dev (Free plan). There is no production deployment. |
 | Final file package | OJT-DTR - IT EL5 Technical Report - Rev 1 (DOCX, PDF, Markdown) and the folder docs/it-el5/ (source, figures, evidence, dashboard). |
 
@@ -1366,7 +1366,7 @@ These steps let another person install and test the system in a clean environmen
 | Step | Required information | Entry |
 |---|---|---|
 | A1 - Prerequisites | Operating system; versions; hardware / network | Windows 11 Pro. Node.js v24.19.0; npm. Docker Desktop (the local Supabase stack). Supabase CLI. Android Studio with the emulator image Android 15 (name ojt_dtr_api35). Python 3.14.6 and PostgreSQL 17.8 for the IM lab. Internet for the dev project. |
-| A2 - Source download | Repository URL, branch, release tag | git clone https://github.com/RN22345/ojt-dtr.git (private; access needed). Branch claude/project-thread-lmyu3c. No release tag exists. |
+| A2 - Source download | Repository URL, branch, release tag | git clone https://github.com/RN22345/ojt-dtr.git (private; access needed). Branch s5/release-and-it-el5. No release tag exists. |
 | A3 - Configuration | Variable names and safe example values | Copy system/backend/.env.example to .env. Variables: SUPABASE_PROJECT_REF, SUPABASE_URL, SUPABASE_ANON_KEY (public by design), KEEPALIVE_SECRET, SEED_PASSWORD (dev and local only). Example: SUPABASE_URL=https://<project-ref>.supabase.co. Do not commit .env. Lab: IM_PGBIN (folder of the PostgreSQL programs) and IM_PGARGS (default -h 127.0.0.1 -p 55432 -U postgres). |
 | A4 - Database build | Create schema, migrations, roles | Local: cd system/backend; supabase start; supabase db reset (applies the 11 files in supabase/migrations/ and seed.sql). Cloud dev: supabase link --project-ref <ref>; supabase db push. Deploy the Edge Function: supabase functions deploy admin-users. |
 | A5 - Data seed | Data source, generation command, expected counts | Cloud and local: supabase/seed.sql (synthetic users of the three roles; password from SEED_PASSWORD). IM lab: python system/backend/im/lab.py setup. Expected: 11 migrations, 89,547 rows in 10 tables, 7 integrity checks with 0 violations. |

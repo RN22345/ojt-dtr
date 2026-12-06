@@ -21,7 +21,7 @@ COVER = {
         ("Project group and section", "[Group Number and Section]"),
         ("Report version and date", "1.0 (Rev 1) / [Submission Date]. Evidence cut-off: 2026-12-05."),
         ("Repository location",
-         "https://github.com/RN22345/ojt-dtr (private repository, branch claude/project-thread-lmyu3c). "
+         "https://github.com/RN22345/ojt-dtr (private repository, branch s5/release-and-it-el5). "
          "[Read access for the instructor: the group must grant it.]"),
         ("Demonstration or deployment URL",
          "Local deployment only. The admin web app runs with ng serve on localhost:8100. The Android app is a debug APK. "

@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
-    # A work branch also gets an APK when the app or this file changes (workflow_dispatch runs only
+    # A stage branch (s<n>/...) also gets an APK when the app or this file changes (workflow_dispatch runs only
     # when this file is on the default branch).
-    branches: ['claude/**']
+    branches: ['s[0-9]/**']
     paths: ['system/frontend/**', '.github/workflows/apk.yml']
 
 permissions:

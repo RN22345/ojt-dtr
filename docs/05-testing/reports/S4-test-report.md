@@ -8,7 +8,7 @@ This report gives the results of the S4 tests and the S4 gate decision. S4 cover
 |---|---|
 | Stage | S4 |
 | Dates | Planned 2026-11-15 to 2026-11-18. Work and tests: 2026-11-25 and 2026-12-05. |
-| Build or commit | Branch `claude/project-thread-lmyu3c`, commit `d5611c5` and the commit of this report. Not merged into `main`. |
+| Build or commit | Branch `s5/release-and-it-el5`, commit `d5611c5` and the commit of this report. Not merged into `main`. |
 | Gate result | NOT PASSED (section 8). Five "Must" quality requirements have no result and no waiver, and 11 more have only part results. |
 | Prepared by | Claude Code (subagent of the orchestrator), for the developer |
 

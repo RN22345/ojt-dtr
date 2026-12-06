@@ -103,7 +103,7 @@ X([
       [["A1 - Prerequisites", "Operating system; versions; hardware / network",
         "Windows 11 Pro. Node.js v24.19.0; npm. Docker Desktop (the local Supabase stack). Supabase CLI. Android Studio with the emulator image Android 15 (name ojt_dtr_api35). Python 3.14.6 and PostgreSQL 17.8 for the IM lab. Internet for the dev project."],
        ["A2 - Source download", "Repository URL, branch, release tag",
-        "git clone https://github.com/RN22345/ojt-dtr.git (private; access needed). Branch claude/project-thread-lmyu3c. No release tag exists."],
+        "git clone https://github.com/RN22345/ojt-dtr.git (private; access needed). Branch s5/release-and-it-el5. No release tag exists."],
        ["A3 - Configuration", "Variable names and safe example values",
         "Copy system/backend/.env.example to .env. Variables: SUPABASE_PROJECT_REF, SUPABASE_URL, SUPABASE_ANON_KEY (public by design), KEEPALIVE_SECRET, SEED_PASSWORD (dev and local only). Example: SUPABASE_URL=https://<project-ref>.supabase.co. Do not commit .env. Lab: IM_PGBIN (folder of the PostgreSQL programs) and IM_PGARGS (default -h 127.0.0.1 -p 55432 -U postgres)."],
        ["A4 - Database build", "Create schema, migrations, roles",
