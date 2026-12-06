@@ -75,6 +75,7 @@ This document gives the functional requirements (FR) of the OJT-DTR system. The 
 | FR-MON-02 | The app must show the facilitator a list of assigned OJTs. Each item shows hours, the last time-in, and the report status of the current week. | F | M | Yes (cached) | Must |
 | FR-MON-03 | The web app must show the admin a dashboard: OJT count for each batch and company, late reports, and OJTs behind schedule. | A | W | No | Must |
 | FR-MON-04 | The web app should let the admin filter OJTs by batch, host company, and facilitator. | A | W | No | Should |
+| FR-MON-05 | The web app can show the admin an analytics page from a data warehouse in the app database: KPI tiles (OJTs with attendance, hours logged, percent of days with a late time-in, percent of expected reports approved) and four charts (weekly hours for each OJT by batch, percent of OJTs behind schedule by host company, report review time by facilitator, late time-in by weekday), each with a table view. The admin can filter by batch and refresh the warehouse. The hours rule is the rule of FR-MON-03 (D-83). | A | W | No | Could |
 
 ## 8. NOTI: Notifications
 
@@ -148,10 +149,10 @@ This document gives the functional requirements (FR) of the OJT-DTR system. The 
 | DTR | 8 | 3 | 0 | 11 |
 | COR | 3 | 0 | 0 | 3 |
 | RPT | 6 | 2 | 0 | 8 |
-| MON | 3 | 1 | 0 | 4 |
+| MON | 3 | 1 | 1 | 5 |
 | NOTI | 0 | 4 | 1 | 5 |
 | EXP | 1 | 2 | 0 | 3 |
 | ADM | 4 | 0 | 2 | 6 |
 | AUD | 1 | 1 | 0 | 2 |
 | SYNC | 8 | 0 | 0 | 8 |
-| Total | 40 | 15 | 4 | 59 |
+| Total | 40 | 15 | 5 | 60 |

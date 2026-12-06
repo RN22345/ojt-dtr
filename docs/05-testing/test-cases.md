@@ -62,6 +62,7 @@ Use this template when you write the full steps of a test case. Put full test ca
 | TC-U-RPT-02 | S3 | FR-RPT-02 | Report hours | The report shows the logged hours of its week from the DTR. |
 | TC-U-COR-01 | S3 | FR-COR-03 | Approved correction | Approval makes a new punch with `corrects_punch_id`. The original punch does not change. The rule is in the server function `push_correction`, so this case runs in the L2 file `reports-corrections.test.ts`, together with TC-CI-AUD-01 (D-71). |
 | TC-U-MON-01 | S4 | FR-MON-01 | Progress calculation | Logged, approved, and remaining hours and the percent are correct for the test data. Approved hours include only approved weeks (A-06). |
+| TC-U-MON-02 | S5 | FR-MON-05 | Analytics page and chart values | The admin API maps `analytics_data` and `analytics_refresh` to the model and sends the batch filter. The chart values (line points, axis, target line, bar widths) are correct. The page shows the four KPI tiles, the four charts with a table view each, the last refresh time, and a notice after "Refresh data". "Refresh data" is disabled offline. Empty series show "No data". |
 
 ## 3. Level 2: Component integration tests (CI)
 
@@ -83,6 +84,7 @@ Use this template when you write the full steps of a test case. Put full test ca
 | TC-CI-RPT-01 | S3 | FR-RPT-07, FR-AUD-01, FR-RPT-08 | Approval approves the week | After approval, all punches of that week have `approved = true`. An audit entry and a report event exist. |
 | TC-CI-RPT-02 | S3 | FR-RPT-05, FR-COR-02 | First decision wins | A second decision on the same report or correction gives `conflict`. |
 | TC-CI-ADM-01 | S3 | FR-ADM-01, FR-ADM-02, FR-ADM-03, FR-ADM-04, FR-ADM-06 | Admin data endpoints | Create, change, and deactivate work with validation. An OJT can have only one active assignment. Company settings save. |
+| TC-CI-MON-01 | S5 | FR-MON-05, QR-SE-01 | Analytics warehouse RPCs | The admin refreshes the warehouse and reads the analytics. OJT and facilitator get error `42501`; the anon key gets an error; the Data API does not give the schema `dw`. A second refresh with no change reloads 0 days and gives the same data. A new punch reloads only the days of that OJT. The warehouse minutes are equal to the `admin_dashboard()` logged minutes, for all batches and for each batch. The batch filter gives only the series of that batch. |
 | TC-CI-ADM-02 | S4 | FR-ADM-05 | CSV user import | Valid rows make users. Invalid rows are listed with the cause. No partial user is made. |
 | TC-CI-AUD-01 | S3 | FR-AUD-01, QR-SE-07 | Audit entries | Each event type in FR-AUD-01 makes one entry with actor, action, and before and after data. No policy or function lets a user change or delete an entry. |
 | TC-CI-EXP-01 | S4 | FR-EXP-01, FR-EXP-02, QR-CO-03 | PDF output | The DTR PDF has one row for each day and correct totals. The report PDF has all sections. Both open in a standard PDF reader. |
@@ -172,12 +174,12 @@ Use this template when you write the full steps of a test case. Put full test ca
 
 | Level | Count |
 |---|---|
-| L1 Unit | 25 |
-| L2 Component integration | 20 |
+| L1 Unit | 26 |
+| L2 Component integration | 21 |
 | L3 Subsystem integration | 14 |
 | L4 System (reviews, functional, quality) | 36 |
 | L5 Acceptance | 3 |
-| Total | 98 |
+| Total | 100 |
 
 ## 8. Traceability
 
@@ -222,6 +224,7 @@ NOTE: TC-UAT-OJT-01 and TC-UAT-ADM-01 refer to all requirements of a module (FR-
 | FR-MON-02 | Must | TC-ST-FAC-01, TC-UAT-FAC-01 |
 | FR-MON-03 | Must | TC-ST-ADM-01, TC-UAT-ADM-01 |
 | FR-MON-04 | Should | TC-ST-ADM-01 |
+| FR-MON-05 | Could | TC-CI-MON-01, TC-U-MON-02 |
 | FR-NOTI-01 | Should | TC-SI-NOTI-01 |
 | FR-NOTI-02 | Should | TC-SI-NOTI-01 |
 | FR-NOTI-03 | Should | TC-SI-NOTI-01 |
