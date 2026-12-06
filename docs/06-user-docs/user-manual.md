@@ -19,9 +19,9 @@ An admin account cannot use the mobile app. If you log in with an admin account,
 
 ## 2. Install the APK on Android
 
-You need an Android phone with Android 11 or later. You also need the APK file from the developer. The file name ends with `.apk`.
+You need an Android phone with Android 11 or later. You also need the APK file `logbound-debug.apk`. Use the newest release (v1.0.0-rc.2 or later) on the release page: https://github.com/RN22345/ojt-dtr/releases.
 
-1. Get the APK file from the developer. Use Google Drive or a USB cable.
+1. On the phone, open the release page in the browser. Under **Assets**, tap `logbound-debug.apk` to download it. You can also get the file from the developer through Google Drive or a USB cable.
 2. Open the file on the phone. It is usually in the **Downloads** folder or in the **Files** app.
 3. If the phone shows a message that the phone cannot install unknown apps, tap **Settings**.
 4. Turn on **Allow from this source**.
@@ -443,7 +443,7 @@ If the queue is empty, the app shows "Nothing to review".
 
 1. Open the report from the **Reviews** tab.
 2. Read the hours of the week, the hours of each day, the four sections, and the status history.
-3. If the report has photos, read the note. In this version, the photos show on the OJT phone only.
+3. If the report has photos, they show below the report text. The phone must be online to show the photos of an OJT. If the phone is offline, the page shows "This report has n photos. Connect to the internet to see them." Tap a photo to see it larger.
 4. To approve the report, tap **Approve**. A remark is optional.
 5. To return the report, type a remark in **Remark**. A remark is necessary to return the report. Then tap **Return**.
 6. Read the question. For **Approve**: "The DTR of this week is also approved." For **Return**: "The OJT can change the report and submit it again."
