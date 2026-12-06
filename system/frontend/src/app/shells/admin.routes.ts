@@ -9,6 +9,7 @@ export const routes: Routes = shellRoutes(
     { path: 'companies', pageKey: 'adminCompanies', load: () => import('../features/admin/companies.page').then((m) => m.AdminCompaniesPage), icon: 'business-outline' },
     { path: 'batches', pageKey: 'adminBatches', load: () => import('../features/admin/batches.page').then((m) => m.AdminBatchesPage), icon: 'calendar-outline' },
     { path: 'assignments', pageKey: 'adminAssignments', load: () => import('../features/admin/assignments.page').then((m) => m.AdminAssignmentsPage), icon: 'link-outline' },
+    { path: 'analytics', pageKey: 'adminAnalytics', load: () => import('../features/admin/analytics.page').then((m) => m.AdminAnalyticsPage), icon: 'analytics-outline' },
     { path: 'audit', pageKey: 'adminAudit', load: () => import('../features/admin/audit.page').then((m) => m.AdminAuditPage), icon: 'list-outline' },
   ],
   'top',

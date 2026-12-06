@@ -1,11 +1,13 @@
 // The one path of the admin web app to the server (D-70). It is online only (D-13): there is no local database.
 // Accounts use the Edge Function `admin-users`. Other data uses the Data API and the RPCs `admin_dashboard()`
-// and `admin_export_reports()`.
+// and `admin_export_reports()`. The analytics page uses the RPCs `analytics_refresh()` and `analytics_data()`.
 import { Injectable, inject } from '@angular/core';
 import { SUPABASE } from '../../core/supabase.client';
 import {
   AdminError,
   AdminUser,
+  AnalyticsData,
+  AnalyticsRun,
   Assignment,
   AssignmentInput,
   AuditEntry,
@@ -132,6 +134,68 @@ const toAudit = (r: Row): AuditEntry => ({
   afterData: r['after_data'] ?? null,
   createdAt: r['created_at'],
 });
+
+const num = (v: unknown): number => Number(v ?? 0);
+const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+const list = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
+
+function toRun(r: Row | null | undefined): AnalyticsRun | null {
+  if (!r) {
+    return null;
+  }
+  return {
+    runId: num(r['run_id']),
+    startedAt: r['started_at'],
+    endedAt: r['ended_at'] ?? null,
+    status: r['status'],
+    trigger: r['trigger'] ?? 'admin',
+    daysReloaded: num(r['days_reloaded']),
+    attendanceRows: num(r['attendance_rows']),
+    reportRows: num(r['report_rows']),
+    rejectedRows: num(r['rejected_rows']),
+  };
+}
+
+function toAnalytics(r: Row): AnalyticsData {
+  const k: Row = r['kpis'] ?? {};
+  return {
+    lastRun: toRun(r['last_run']),
+    batches: list(r['batches']).map((b) => ({ id: b['id'], name: b['name'] ?? '' })),
+    kpis: {
+      ojts: num(k['ojts']),
+      totalMinutes: num(k['total_minutes']),
+      hours: num(k['hours']),
+      lateDayPct: numOrNull(k['late_day_pct']),
+      approvedPct: numOrNull(k['approved_pct']),
+    },
+    weeklyHours: list(r['weekly_hours']).map((w) => ({
+      batchId: w['batch_id'],
+      batchName: w['batch_name'] ?? '',
+      weekStart: w['week_start'],
+      avgHours: num(w['avg_hours']),
+    })),
+    behind: list(r['behind']).map((c) => ({
+      companyId: c['company_id'],
+      companyName: c['company_name'] ?? '',
+      ojts: num(c['ojts']),
+      behind: num(c['behind']),
+      behindPct: num(c['behind_pct']),
+    })),
+    reviewTime: list(r['review_time']).map((f) => ({
+      facilitatorId: f['facilitator_id'],
+      facilitatorName: f['facilitator_name'] ?? '',
+      expected: num(f['expected']),
+      missingPct: numOrNull(f['missing_pct']),
+      latePct: numOrNull(f['late_pct']),
+      avgHours: numOrNull(f['avg_hours']),
+    })),
+    lateByWeekday: list(r['late_by_weekday']).map((d) => ({
+      isoDow: num(d['iso_dow']),
+      latePct: num(d['late_pct']),
+      days: num(d['days']),
+    })),
+  };
+}
 
 /** The start of a day in Asia/Manila (UTC+8, no daylight saving time) as an ISO instant. */
 const dayStart = (date: string): string => `${date}T00:00:00+08:00`;
@@ -286,6 +350,26 @@ export class AdminApi {
   async reportSummary(batchId: string): Promise<ReportSummaryRow[]> {
     const result = (await this.db.rpc('admin_export_reports', { p_batch_id: batchId })) as Result<Row[]>;
     return rows(result).map(toReportSummaryRow);
+  }
+
+  // --- Analytics (FR-MON-05, D-83) ---
+
+  /** The analytics of one batch, or of all batches when `batchId` is empty. */
+  async analytics(batchId = ''): Promise<AnalyticsData> {
+    const result = (await this.db.rpc('analytics_data', batchId ? { p_batch: batchId } : {})) as Result<Row>;
+    if (result.error) {
+      throw new AdminError(dataErrorCode(result.error));
+    }
+    return toAnalytics(result.data ?? {});
+  }
+
+  /** Runs the ETL of the warehouse on the server and gives the run. */
+  async refreshAnalytics(): Promise<AnalyticsRun | null> {
+    const result = (await this.db.rpc('analytics_refresh')) as Result<Row>;
+    if (result.error) {
+      throw new AdminError(dataErrorCode(result.error));
+    }
+    return toRun(result.data);
   }
 
   // --- Audit log (FR-AUD-02) ---

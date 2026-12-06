@@ -108,6 +108,41 @@ export interface UserChanges {
   role: AdminRole;
 }
 
+/** One ETL run of the analytics warehouse (FR-MON-05, D-83). */
+export interface AnalyticsRun {
+  runId: number;
+  startedAt: string;
+  endedAt: string | null;
+  status: string;
+  trigger: string;
+  daysReloaded: number;
+  attendanceRows: number;
+  reportRows: number;
+  rejectedRows: number;
+}
+
+/** The data of the analytics page: the RPC `analytics_data(p_batch)` (FR-MON-05). Hours and percents have one decimal. */
+export interface AnalyticsData {
+  lastRun: AnalyticsRun | null;
+  batches: { id: string; name: string }[];
+  kpis: { ojts: number; totalMinutes: number; hours: number; lateDayPct: number | null; approvedPct: number | null };
+  /** V01: average hours for each OJT, for each batch and week. */
+  weeklyHours: { batchId: string; batchName: string; weekStart: string; avgHours: number }[];
+  /** V02: OJTs behind schedule for each host company (top 10). */
+  behind: { companyId: string; companyName: string; ojts: number; behind: number; behindPct: number }[];
+  /** V03: review time of weekly reports for each facilitator. */
+  reviewTime: {
+    facilitatorId: string;
+    facilitatorName: string;
+    expected: number;
+    missingPct: number | null;
+    latePct: number | null;
+    avgHours: number | null;
+  }[];
+  /** V04: late time-in rate for each weekday (1 = Monday to 5 = Friday). */
+  lateByWeekday: { isoDow: number; latePct: number; days: number }[];
+}
+
 /** An error of the admin API. `code` is a code of the Edge Function, or `network`, `forbidden`, `duplicate`, `invalid_data`, `unknown`. */
 export class AdminError extends Error {
   constructor(readonly code: string) {

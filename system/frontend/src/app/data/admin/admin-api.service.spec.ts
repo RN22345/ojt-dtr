@@ -209,3 +209,64 @@ describe('AdminApi audit log (FR-AUD-02)', () => {
     expect(ops(fake.calls[0], 'range')).toEqual([[0, 49]]);
   });
 });
+
+describe('AdminApi analytics (FR-MON-05, D-83, TC-U-MON-02)', () => {
+  const RAW = {
+    last_run: {
+      run_id: 7, started_at: '2026-12-06T03:00:00Z', ended_at: '2026-12-06T03:00:01Z', status: 'ok', trigger: 'admin',
+      days_reloaded: 3, attendance_rows: 3, report_rows: 12, rejected_rows: 0,
+    },
+    batches: [{ id: 'b1', name: 'Batch 1' }],
+    kpis: { ojts: 2, total_minutes: 960, hours: 16, late_day_pct: 25.5, approved_pct: null },
+    weekly_hours: [{ batch_id: 'b1', batch_name: 'Batch 1', week_start: '2026-10-05', avg_hours: 8 }],
+    behind: [{ company_id: 'c1', company_name: 'Acme', ojts: 2, behind: 1, behind_pct: 50 }],
+    review_time: [{ facilitator_id: 'f1', facilitator_name: 'Fe', expected: 4, missing_pct: 25, late_pct: null, avg_hours: null }],
+    late_by_weekday: [{ iso_dow: 1, late_pct: 50, days: 2 }],
+  };
+
+  function rpcClient(reply: { data: unknown; error: { code?: string; message?: string } | null }) {
+    const rpc = vi.fn(async () => reply);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: SUPABASE, useValue: { rpc } }] });
+    return { api: TestBed.inject(AdminApi), rpc };
+  }
+
+  it('reads all batches with no parameter and maps the JSON to the model', async () => {
+    const { api, rpc } = rpcClient({ data: RAW, error: null });
+    const data = await api.analytics();
+    expect(rpc).toHaveBeenCalledWith('analytics_data', {});
+    expect(data.lastRun).toMatchObject({ runId: 7, daysReloaded: 3, rejectedRows: 0, trigger: 'admin' });
+    expect(data.kpis).toEqual({ ojts: 2, totalMinutes: 960, hours: 16, lateDayPct: 25.5, approvedPct: null });
+    expect(data.weeklyHours[0]).toEqual({ batchId: 'b1', batchName: 'Batch 1', weekStart: '2026-10-05', avgHours: 8 });
+    expect(data.behind[0]).toMatchObject({ companyName: 'Acme', behind: 1, behindPct: 50 });
+    expect(data.reviewTime[0]).toMatchObject({ expected: 4, missingPct: 25, latePct: null, avgHours: null });
+    expect(data.lateByWeekday).toEqual([{ isoDow: 1, latePct: 50, days: 2 }]);
+  });
+
+  it('sends the batch filter as p_batch', async () => {
+    const { api, rpc } = rpcClient({ data: RAW, error: null });
+    await api.analytics('b1');
+    expect(rpc).toHaveBeenCalledWith('analytics_data', { p_batch: 'b1' });
+  });
+
+  it('gives empty lists and no run for an empty warehouse', async () => {
+    const { api } = rpcClient({ data: { last_run: null, batches: [], kpis: {} }, error: null });
+    const data = await api.analytics();
+    expect(data.lastRun).toBeNull();
+    expect(data.weeklyHours).toEqual([]);
+    expect(data.kpis.ojts).toBe(0);
+  });
+
+  it('runs the ETL and gives the run', async () => {
+    const { api, rpc } = rpcClient({ data: RAW.last_run, error: null });
+    const run = await api.refreshAnalytics();
+    expect(rpc).toHaveBeenCalledWith('analytics_refresh');
+    expect(run?.runId).toBe(7);
+  });
+
+  it('gives the code forbidden for a user that is not an admin', async () => {
+    const { api } = rpcClient({ data: null, error: { code: '42501', message: 'admin only' } });
+    await expect(api.analytics()).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(api.refreshAnalytics()).rejects.toMatchObject({ code: 'forbidden' });
+  });
+});
