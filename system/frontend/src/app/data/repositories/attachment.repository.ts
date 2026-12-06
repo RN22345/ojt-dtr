@@ -2,6 +2,7 @@
 // The file goes to the app data folder first. The record and its outbox operation go in the same transaction
 // as the punch or report that refers to the photo. The sync engine uploads the file before the push.
 import { Injectable, inject } from '@angular/core';
+import { SUPABASE } from '../../core/supabase.client';
 import { FILES } from '../../plugins/files.plugin';
 import { blobToBase64 } from '../../shared/utils/jpeg-compress';
 import { newId } from '../../shared/utils/uuid';
@@ -43,6 +44,7 @@ export async function insertPhoto(tx: LocalDb, photo: LocalPhoto, userId: string
 export class AttachmentRepository {
   private readonly files = inject(FILES);
   private readonly local = inject(LocalDbService);
+  private readonly supabase = inject(SUPABASE);
 
   /** Writes the JPEG to the app data folder. The record comes with `insertPhoto` in the transaction of the punch. */
   async storePhoto(ownerId: string, jpeg: Blob): Promise<LocalPhoto> {
@@ -54,12 +56,13 @@ export class AttachmentRepository {
 
   /**
    * FR-RPT-03: the photos of a report as data URLs. Only photos with a file on this device show. A photo of a
-   * different user (facilitator view) has no local file yet (download from Storage: S4).
+   * different user (facilitator view) has no local file: when the device is online, it shows from Storage
+   * through a signed link (10 minutes). The Storage policy lets only the OJT and the assigned users read it.
    */
   async reportPhotos(reportId: string): Promise<string[]> {
     const db = await this.local.db();
-    const rows = await db.query<{ local_path: string | null }>(
-      'select local_path from attachments where report_id = ? and deleted_at is null order by rowid',
+    const rows = await db.query<{ local_path: string | null; storage_key: string | null }>(
+      'select local_path, storage_key from attachments where report_id = ? and deleted_at is null order by rowid',
       [reportId],
     );
     const urls: string[] = [];
@@ -70,9 +73,24 @@ export class AttachmentRepository {
         } catch {
           // The file is missing on this device. The record stays.
         }
+      } else if (r.storage_key) {
+        const url = await this.signedUrl(r.storage_key);
+        if (url) {
+          urls.push(url);
+        }
       }
     }
     return urls;
+  }
+
+  /** A short-lived link to a photo in Storage, or null when offline or not permitted. A failure shows no photo. */
+  private async signedUrl(key: string): Promise<string | null> {
+    try {
+      const { data } = await this.supabase.storage.from('attachments').createSignedUrl(key, 600);
+      return data?.signedUrl ?? null;
+    } catch {
+      return null;
+    }
   }
 
   /** The number of photos of a report (five or less, FR-RPT-03). */
