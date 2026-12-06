@@ -57,7 +57,7 @@ The user accepted the S3 to S5 compression and noted the risk. If a gate is at r
 
 1. Push notifications (FR-NOTI-03, FR-NOTI-04).
 2. Notification list (FR-NOTI-05).
-3. CSV import of accounts (FR-ADM-05).
+3. CSV import of accounts (FR-ADM-05). Built 2026-12-05: not cut.
 4. Report photo attachments (FR-RPT-03).
 5. Audit log view (FR-AUD-02).
 6. iOS build (D-15).

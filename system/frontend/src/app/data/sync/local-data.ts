@@ -32,11 +32,12 @@ export async function unsyncedCount(db: LocalDb, userId: string): Promise<number
  * Then it also removes the unsynced records and the outbox of the user.
  */
 export async function clearLocalData(db: LocalDb, userId: string, opts: { discardUnsynced: boolean }): Promise<void> {
-  const unsynced = await unsyncedCount(db, userId);
-  if (unsynced > 0 && !opts.discardUnsynced) {
-    throw new UnsyncedDataError(unsynced);
-  }
+  // DEF-024: the count and the deletes are in one transaction, so that a change saved between them is not lost.
   await db.transaction(async (tx) => {
+    const unsynced = await unsyncedCount(tx, userId);
+    if (unsynced > 0 && !opts.discardUnsynced) {
+      throw new UnsyncedDataError(unsynced);
+    }
     for (const table of PULLED_ENTITIES) {
       await tx.run(`delete from ${table} where sync_status = 'synced'`);
       if (unsynced > 0) {

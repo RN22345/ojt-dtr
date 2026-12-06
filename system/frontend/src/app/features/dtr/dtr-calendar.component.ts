@@ -111,7 +111,7 @@ function dateKey(day: Date): string {
     }
     h2 { flex: 1; min-width: 0; margin: 0; font-size: 1rem; }
     button {
-      min-height: 44px;
+      min-height: 48px;
       color: var(--ion-color-primary);
       border-radius: 8px;
       cursor: pointer;

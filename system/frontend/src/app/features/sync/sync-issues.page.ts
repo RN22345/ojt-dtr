@@ -133,7 +133,7 @@ addIcons({ checkmarkOutline });
     .actions ion-button {
       flex: 1 1 auto;
       margin: 0;
-      min-height: 40px;
+      min-height: 48px;
       --border-radius: 11px;
       --padding-start: 12px;
       --padding-end: 12px;

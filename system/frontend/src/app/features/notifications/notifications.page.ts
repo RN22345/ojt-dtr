@@ -73,7 +73,7 @@ addIcons({ notificationsOutline });
       --color: var(--ion-color-medium-shade);
       --color-checked: var(--ion-color-primary);
       --indicator-color: var(--ion-color-secondary);
-      min-height: 36px;
+      min-height: 48px;
     }
     .controls ion-button {
       margin: 0;

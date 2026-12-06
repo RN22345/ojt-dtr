@@ -16,11 +16,15 @@ import { DtrSummary, HistoryWeek, buildHistory, summarize } from './dtr-history'
 
 /**
  * `session-open`: FR-DTR-08. `no-open-session`: FR-DTR-02. `not-ojt`: only an OJT records punches.
- * `photo-*`: FR-DTR-05. The company requires a photo, and the camera gave none. The punch is not saved.
+ * `photo-cancelled`: FR-DTR-05. The company requires a photo, and the user closed the camera. The punch is not saved.
  */
-export type PunchFailure = 'session-open' | 'no-open-session' | 'not-ojt' | 'photo-cancelled' | 'photo-denied' | 'photo-failed';
+export type PunchFailure = 'session-open' | 'no-open-session' | 'not-ojt' | 'photo-cancelled';
 
-export type PunchResult = { ok: true; punch: Punch; noLocation: boolean } | { ok: false; reason: PunchFailure };
+/**
+ * `noPhoto`: D-81 (QR-SF-05). The company requires a photo, but the camera permission was denied or the camera
+ * failed (the value gives which). The punch is saved with no photo, and the facilitator sees the "No photo" flag.
+ */
+export type PunchResult = { ok: true; punch: Punch; noLocation: boolean; noPhoto: false | 'denied' | 'failed' } | { ok: false; reason: PunchFailure };
 
 export interface DtrSession extends WorkSession {
   /** FR-DTR-09 (D-37). */
@@ -67,7 +71,8 @@ export class DtrService {
 
   /** FR-DTR-10 and FR-DTR-11: the hours of this week and the marks to examine, for the facilitator list. */
   async summary(ojtId: string, now: Date = new Date()): Promise<DtrSummary> {
-    return summarize(await this.punches.listByOjt(ojtId), now, DTR_SETTINGS.missingTimeOutHours);
+    const photoRequired = await this.assignments.photoRequired(ojtId);
+    return summarize(await this.punches.listByOjt(ojtId), now, DTR_SETTINGS.missingTimeOutHours, photoRequired);
   }
 
   /**
@@ -95,14 +100,17 @@ export class DtrService {
     }
     // The location search runs while the camera is open.
     const locating = this.geolocation.currentLocation(DTR_SETTINGS.locationWaitMs, DTR_SETTINGS.locationMaxAgeMs);
-    const photo = await this.selfieIfRequired(profile.id);
-    if (photo === 'cancelled' || photo === 'denied' || photo === 'failed') {
-      return { ok: false, reason: `photo-${photo}` };
+    const selfie = await this.selfieIfRequired(profile.id);
+    if (selfie === 'cancelled') {
+      return { ok: false, reason: 'photo-cancelled' };
     }
+    // D-81: a denied permission or a camera fault does not stop the punch.
+    const noPhoto = selfie === 'denied' || selfie === 'failed' ? selfie : false;
+    const photo = noPhoto ? null : (selfie as LocalPhoto | null);
     const [context, location] = await Promise.all([this.device.context(), locating]);
     const punch = await this.punches.saveNew(newPunch(profile.id, type, now, context, location, photo), profile.id, photo);
     this.sync.changed();
-    return { ok: true, punch, noLocation: location === null };
+    return { ok: true, punch, noLocation: location === null, noPhoto };
   }
 
   /** FR-DTR-05: null if the company does not require a photo. Else the stored photo, or the camera failure. */

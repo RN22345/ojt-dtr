@@ -1,5 +1,7 @@
 // UI prototype: text of the facilitator pages, the profile page, and the notifications page (D-31).
 // Text follows ASD-STE100 where practical.
+import { version as APP_VERSION } from '../../../package.json';
+
 export const FAC_STRINGS = {
   common: {
     cancel: 'Cancel',
@@ -130,9 +132,10 @@ export const FAC_STRINGS = {
     assignedOjts: (n: number) => `${n} assigned ${n === 1 ? 'OJT' : 'OJTs'}`,
     contact: 'Contact number',
     contactHint: 'Example: 09171234567 or +639171234567',
-    contactInvalid: 'Type a correct Philippine mobile number.',
-    save: 'Save',
-    contactSaved: 'The contact number is saved.',
+    contactInvalid: 'Use only digits, spaces, and + ( ) -. Use 7 or more digits and 20 characters or less.',
+    save: 'Save contact number',
+    contactSaved: 'The contact number is saved. It will sync.',
+    contactNotReady: 'Your profile is not on this device yet. Connect to the network, wait for the sync, then try again.',
     password: 'Change password',
     current: 'Current password',
     next: 'New password',
@@ -151,12 +154,8 @@ export const FAC_STRINGS = {
       network: 'The server is not reachable. Try again when you have a network.',
       unknown: 'The password did not change. Try again.',
     },
-    data: 'Sample data',
-    reset: 'Reset sample data',
-    resetHeader: 'Reset the sample data?',
-    resetMessage: 'All changes in the prototype are removed.',
-    resetDone: 'The sample data is reset.',
-    version: 'App version 0.0.1 (UI prototype)',
+    // The version comes from package.json only (one place).
+    version: `App version ${APP_VERSION}`,
   },
   notifications: {
     all: 'All',

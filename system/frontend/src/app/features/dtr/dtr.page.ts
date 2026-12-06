@@ -3,6 +3,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { IonButton, IonContent, IonRefresher, IonRefresherContent, IonSpinner, ToastController } from '@ionic/angular';
 import { AuthService } from '../../core/auth/auth.service';
+import { ReminderService } from '../../core/reminder.service';
 import { SyncService } from '../../data/sync/sync.service';
 import { GEOLOCATION } from '../../plugins/geolocation.plugin';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
@@ -118,7 +119,7 @@ import { DtrService } from './dtr.service';
       --border-radius: 8px;
       --padding-start: 8px;
       --padding-end: 8px;
-      min-height: 44px;
+      min-height: 48px;
       margin: 9px 0 0;
       font-size: 0.875rem;
     }
@@ -141,6 +142,7 @@ export class DtrPage {
   private readonly dtr = inject(DtrService);
   private readonly auth = inject(AuthService);
   private readonly sync = inject(SyncService);
+  private readonly reminders = inject(ReminderService);
   private readonly toasts = inject(ToastController);
 
   constructor() {
@@ -162,7 +164,10 @@ export class DtrPage {
       const result = this.openSince() ? await this.dtr.timeOut() : await this.dtr.timeIn();
       if (result.ok) {
         const saved = this.text.saved[result.punch.type];
-        await this.toast(result.noLocation ? `${saved} ${this.text.noLocation}` : saved, 'success');
+        // FR-NOTI-01 and FR-NOTI-02: the reminders follow the punch state. Do not wait for them.
+        void this.reminders.refresh();
+        const notes = [saved, result.noPhoto ? this.text.noPhoto[result.noPhoto] : '', result.noLocation ? this.text.noLocation : ''];
+        await this.toast(notes.filter(Boolean).join(' '), result.noPhoto ? 'warning' : 'success');
       } else {
         await this.toast(this.text.failure[result.reason], 'danger');
       }
@@ -191,8 +196,9 @@ export class DtrPage {
     this.openSince.set(open ? timeOfDay(String(open.timeIn.time)) : null);
   }
 
-  private async toast(message: string, color: 'success' | 'danger'): Promise<void> {
-    const t = await this.toasts.create({ message, color, duration: 2500, position: 'top' });
+  private async toast(message: string, color: 'success' | 'warning' | 'danger'): Promise<void> {
+    // A warning has more text, so it stays longer.
+    const t = await this.toasts.create({ message, color, duration: color === 'warning' ? 5000 : 2500, position: 'top' });
     await t.present();
   }
 }

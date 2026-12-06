@@ -1,0 +1,75 @@
+# Android APK build (S5, release APK). It runs by hand (workflow_dispatch) or for a tag v*.
+# Output:
+#   - logbound-debug.apk: always. Debug-signed, so it installs on a phone for tests.
+#   - logbound-release.apk: signed only when the four ANDROID_* secrets exist (see the runbook). Else it is not made.
+# A tag v* also makes a GitHub release (pre-release) with the APK files.
+# The app uses the production environment (environment.prod.ts): fault injector off.
+name: apk
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    # A stage branch (s<n>/...) also gets an APK when the app or this file changes (workflow_dispatch runs only
+    # when this file is on the default branch).
+    branches: ['s[0-9]/**']
+    paths: ['system/frontend/**', '.github/workflows/apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: system/frontend
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: system/frontend/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx ng build --configuration production
+      - run: npx cap sync android
+      - name: Build the debug APK
+        working-directory: system/frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/logbound-debug.apk"
+      - name: Build the signed release APK
+        if: env.HAS_KEYSTORE == 'true'
+        working-directory: system/frontend/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/logbound-release.apk"
+          rm -f "$RUNNER_TEMP/release.jks"
+      - name: Show the APK sizes (QR-PE-06, release target 25 MB)
+        working-directory: .
+        run: ls -l logbound-*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logbound-apk-${{ github.sha }}
+          path: logbound-*.apk
+          retention-days: 30
+      - name: Make a GitHub release for a tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" logbound-*.apk --prerelease --title "LogBound ${{ github.ref_name }}" --notes "APK build of ${{ github.sha }}."

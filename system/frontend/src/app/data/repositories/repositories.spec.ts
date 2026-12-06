@@ -4,6 +4,7 @@ import { SUPABASE } from '../../core/supabase.client';
 import { LocalDb } from '../local-db/local-db';
 import { LOCAL_DB_OPENER, LocalDbService } from '../local-db/local-db.service';
 import { SqlJsDb } from '../local-db/sqljs.db';
+import { mergePulled } from '../sync/local-merge';
 import { countOutbox, listOutbox } from '../sync/outbox';
 import { ProfileRepository } from './profile.repository';
 import { NewPunch, PunchRepository } from './punch.repository';
@@ -122,6 +123,28 @@ describe('TC-CI-DB-02 repositories with the SQLite adapter (FR-SYNC-01, FR-AUTH-
     await repo.cacheLocal({ ...profile, fullName: 'OJT One A' });
     expect((await repo.getLocal(OJT))?.fullName).toBe('OJT One A');
     expect(await repo.getLocal('missing')).toBeNull();
+  });
+
+  it('TC-ST-OJT-05 (unit part, FR-PROF-02): a contact number change saves offline with one outbox update', async () => {
+    const repo = TestBed.inject(ProfileRepository);
+    const local = await TestBed.inject(LocalDbService).db();
+    // No pulled profile row yet: nothing is saved.
+    expect(await repo.saveContactNo(OJT, '09171234567')).toBe(false);
+    expect(await countOutbox(local, OJT)).toBe(0);
+
+    await mergePulled(local, 'profiles', { id: OJT, role: 'ojt', full_name: 'OJT One', contact_no: null, status: 'active', version: 3 });
+    expect(await repo.contactNo(OJT)).toBe('');
+    expect(await repo.saveContactNo(OJT, ' 09171234567 ')).toBe(true);
+    expect(await repo.contactNo(OJT)).toBe('09171234567');
+    // A second save before the sync changes the same operation.
+    expect(await repo.saveContactNo(OJT, '')).toBe(true);
+    expect(await repo.contactNo(OJT)).toBe('');
+    const ops = await listOutbox(local, OJT);
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({ entity: 'profiles', entityId: OJT, opType: 'update', payload: { contact_no: null }, baseVersion: 3 });
+    expect(await local.query('select sync_status from profiles where id = ?', [OJT])).toEqual([{ sync_status: 'pending' }]);
+    // The pull does not replace a pending local change (TC-U-SYNC-05).
+    expect(await mergePulled(local, 'profiles', { id: OJT, role: 'ojt', full_name: 'OJT One', contact_no: '0999', status: 'active', version: 4 })).toBe('kept-local');
   });
 
   it('TC-CI-DB-02 the web app has no local database (D-13)', async () => {

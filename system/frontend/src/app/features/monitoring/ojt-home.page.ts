@@ -220,10 +220,10 @@ const monthFormat = new Intl.DateTimeFormat('en-PH', { timeZone: PROJECT_TIME_ZO
     .strip { margin: 0; padding: 6px 8px; color: var(--ion-color-primary); font-size: 0.8rem; }
     .strip::before { content: ''; width: 4px; height: 1em; border-radius: 2px; background: currentColor; }
     .strip strong:first-of-type { margin-inline-end: auto; }
-    .open-dtr { min-height: 44px; font-size: 1.05rem; margin: 0 4px 20px; }
+    .open-dtr { min-height: 48px; font-size: 1.05rem; margin: 0 4px 20px; }
     .open-dtr::part(native) { background: var(--lb-amber-gradient); }
     ion-card-content { padding: 12px; }
-    .status-row ion-button { flex-shrink: 0; }
+    .status-row ion-button { flex-shrink: 0; min-height: 48px; }
     .total { text-align: end; margin: 8px 0 0; font-size: 0.75rem; color: var(--ion-color-primary); }
     ion-list { padding: 0; }
     ion-item {

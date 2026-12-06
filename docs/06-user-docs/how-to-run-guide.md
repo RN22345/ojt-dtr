@@ -2,7 +2,7 @@
 
 This guide tells you how to open and use the OJT-DTR system on an Android phone and in a web browser. You do not need technical knowledge.
 
-NOTE: This guide is for the current test version (stage S2, 2026-10-26). The system is not finished. Some parts are not available yet (see section 5). The final user manuals come in stage S5.
+NOTE: This guide is for the current test version (stage S4, 2026-12-05). Push notifications are not in this version (section 5). For the full steps of each role, read `user-manual.md` (OJT and facilitator, mobile app) and `admin-manual.md` (admin, web app).
 
 ## 1. What you need
 
@@ -52,7 +52,7 @@ After the first login, the app opens also with no internet.
 3. Tap **Time out** when you stop work.
 
 - If the phone asks for the location permission, tap **Allow**. The app records where you were. If you do not allow it, the app still records the time.
-- If your company requires a photo, the camera opens. Take a selfie and confirm it. If you close the camera, the time is not recorded.
+- If your company requires a photo, the camera opens. Take a selfie and confirm it. If you close the camera, the time is not recorded. If you do not allow the camera, or the camera does not work, the app records the time with no photo and shows a message. The facilitator sees the label **No photo**.
 - The list below the button shows your work sessions and hours.
 
 ### 3.3 Work with no internet
@@ -80,7 +80,7 @@ To send and get records immediately, pull the page down (pull-to-refresh).
 
 ### 3.5 Log out
 
-1. Tap the **Log out** button at the top right.
+1. Open the **Profile** tab. The **Log out** button is at the bottom of the page. (The admin web app has its own **Log out** button in the page header.)
 2. If records are not sent yet, the app shows a CAUTION with the number of records. If you tap **Log out and lose the changes**, these records are lost. If possible, tap **Cancel**, connect to the internet, wait for "All changes synced", then log out.
 
 ## 4. Use the web app (admin)
@@ -94,13 +94,13 @@ At this time, the web app runs only on the developer's PC. It is not on the inte
 
 ## 5. What is not available yet
 
-| Function | Stage |
+| Function | Status |
 |---|---|
-| Weekly reports (write, submit, approve, return) | S3 |
-| Correction requests for wrong times | S3 |
-| Admin pages: users, companies, batches, assignments, CSV export | S3 |
-| Notifications and the full profile page | S4 |
-| Web app on the internet, Play Store or final release app | S5 |
+| Push notifications on the phone (when a facilitator decides) | Not in this version (D-77). The app shows the list of notifications and local reminders. |
+| Change of the profile photo | Not in this version |
+| Web app on the internet, Play Store or final release app | Stage S5 |
+
+Reports, correction requests, export of the DTR as a PDF file, the profile page (with the contact number change), progress, and the admin pages (users, companies, batches, assignments, dashboard, CSV export, CSV import of users, audit log) are available. See `user-manual.md` and `admin-manual.md`.
 
 ## 6. Problems and solutions
 

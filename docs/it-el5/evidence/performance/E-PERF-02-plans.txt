@@ -1,0 +1,79 @@
+Q-02: Admin audit log: entries of one actor for one entity in a date range, newest first (FR-AUD-02)
+Run: 2026-12-05T23:24:57+08:00
+Rows returned: 50
+
+SQL:
+select l.id, l.action, l.entity, l.entity_id, l.created_at from public.audit_logs l
+where l.actor_id = (select id from public.profiles where role = 'facilitator' order by full_name limit 1)
+  and l.entity = 'weekly_reports'
+  and l.created_at >= timestamptz '2026-09-01 00:00+08' and l.created_at < timestamptz '2026-12-01 00:00+08'
+order by l.created_at desc limit 50
+
+Baseline state: drop index if exists public.audit_logs_actor_time_idx
+Optimization: create index audit_logs_actor_time_idx on public.audit_logs (actor_id, entity, created_at desc); analyze public.audit_logs
+SQL after: the same SQL
+
+--- BEFORE (median 1.071 ms of 20 runs, 3 warm-up runs not counted)
+                                                                                                                QUERY PLAN                                                                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=283.02..283.14 rows=50 width=62) (actual time=1.104..1.110 rows=50 loops=1)
+   Buffers: shared hit=139
+   InitPlan 1
+     ->  Limit  (cost=14.07..14.08 rows=1 width=33) (actual time=0.085..0.086 rows=1 loops=1)
+           Buffers: shared hit=11
+           ->  Sort  (cost=14.07..14.14 rows=25 width=33) (actual time=0.085..0.085 rows=1 loops=1)
+                 Sort Key: profiles.full_name
+                 Sort Method: top-N heapsort  Memory: 25kB
+                 Buffers: shared hit=11
+                 ->  Seq Scan on profiles  (cost=0.00..13.95 rows=25 width=33) (actual time=0.010..0.059 rows=25 loops=1)
+                       Filter: (role = 'facilitator'::text)
+                       Rows Removed by Filter: 451
+                       Buffers: shared hit=8
+   ->  Sort  (cost=268.94..269.18 rows=95 width=62) (actual time=1.103..1.106 rows=50 loops=1)
+         Sort Key: l.created_at DESC
+         Sort Method: top-N heapsort  Memory: 36kB
+         Buffers: shared hit=139
+         ->  Seq Scan on audit_logs l  (cost=0.00..265.82 rows=95 width=62) (actual time=0.426..1.054 rows=112 loops=1)
+               Filter: ((created_at >= '2026-09-01 00:00:00+08'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+08'::timestamp with time zone) AND (actor_id = (InitPlan 1).col1) AND (entity = 'weekly_reports'::text))
+               Rows Removed by Filter: 6929
+               Buffers: shared hit=136
+ Planning:
+   Buffers: shared hit=180
+ Planning Time: 3.589 ms
+ Execution Time: 1.150 ms
+(25 rows)
+
+
+--- AFTER (median 0.262 ms of 20 runs)
+                                                                                                                     QUERY PLAN                                                                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=147.04..147.16 rows=50 width=62) (actual time=0.219..0.224 rows=50 loops=1)
+   Buffers: shared hit=21
+   InitPlan 1
+     ->  Limit  (cost=14.07..14.08 rows=1 width=33) (actual time=0.089..0.089 rows=1 loops=1)
+           Buffers: shared hit=11
+           ->  Sort  (cost=14.07..14.14 rows=25 width=33) (actual time=0.089..0.089 rows=1 loops=1)
+                 Sort Key: profiles.full_name
+                 Sort Method: top-N heapsort  Memory: 25kB
+                 Buffers: shared hit=11
+                 ->  Seq Scan on profiles  (cost=0.00..13.95 rows=25 width=33) (actual time=0.015..0.064 rows=25 loops=1)
+                       Filter: (role = 'facilitator'::text)
+                       Rows Removed by Filter: 451
+                       Buffers: shared hit=8
+   ->  Sort  (cost=132.96..133.20 rows=95 width=62) (actual time=0.218..0.220 rows=50 loops=1)
+         Sort Key: l.created_at DESC
+         Sort Method: top-N heapsort  Memory: 36kB
+         Buffers: shared hit=21
+         ->  Bitmap Heap Scan on audit_logs l  (cost=5.73..129.84 rows=95 width=62) (actual time=0.140..0.169 rows=112 loops=1)
+               Recheck Cond: ((actor_id = (InitPlan 1).col1) AND (entity = 'weekly_reports'::text) AND (created_at >= '2026-09-01 00:00:00+08'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+08'::timestamp with time zone))
+               Heap Blocks: exact=4
+               Buffers: shared hit=18
+               ->  Bitmap Index Scan on audit_logs_actor_time_idx  (cost=0.00..5.71 rows=95 width=0) (actual time=0.129..0.129 rows=112 loops=1)
+                     Index Cond: ((actor_id = (InitPlan 1).col1) AND (entity = 'weekly_reports'::text) AND (created_at >= '2026-09-01 00:00:00+08'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+08'::timestamp with time zone))
+                     Buffers: shared hit=14
+ Planning:
+   Buffers: shared hit=206
+ Planning Time: 4.321 ms
+ Execution Time: 0.276 ms
+(28 rows)
+

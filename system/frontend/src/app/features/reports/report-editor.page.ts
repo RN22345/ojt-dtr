@@ -7,6 +7,7 @@ import { addIcons } from 'ionicons';
 import { closeCircle, imageOutline } from 'ionicons/icons';
 import { MAX_REPORT_PHOTOS, ReportContent, addDays } from '../../data/store/store-models';
 import { WorkStore } from '../../data/store/work-store.service';
+import { FILE_SHARE } from '../../plugins/file-share.plugin';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { OJT_STRINGS } from '../../shared/strings-ojt';
 import { UI_STRINGS } from '../../shared/strings-ui';
@@ -14,6 +15,7 @@ import { BarChartComponent, BarItem } from '../../shared/ui/bar-chart.component'
 import { StatusBadgeComponent } from '../../shared/ui/status-badge.component';
 import { dateLabel, timeOfDay } from '../../shared/utils/format';
 import { localDate } from '../../shared/utils/hours';
+import { buildReportPdf, pdfFileName } from '../../shared/utils/pdf-export';
 
 addIcons({ closeCircle, imageOutline });
 
@@ -94,6 +96,9 @@ function toSmallDataUrl(file: File): Promise<string> {
             [maxlength]="maxLength"
             [readonly]="!editable()"
             [helperText]="f.required ? text.required : ''"
+            [errorText]="f.required && requiredMissing(f.key) ? text.required : ''"
+            [class.ion-touched]="submitAttempted()"
+            [class.ion-invalid]="f.required && requiredMissing(f.key)"
             [value]="form()[f.key]"
             (ionInput)="setText(f.key, $event)"
           />
@@ -136,7 +141,7 @@ function toSmallDataUrl(file: File): Promise<string> {
           }
           <div class="actions">
             <ion-button expand="block" fill="outline" [disabled]="!dirty()" (click)="save()">{{ text.saveDraft }}</ion-button>
-            <ion-button expand="block" [disabled]="!canSubmit()" (click)="confirmSubmit()">{{ text.submit }}</ion-button>
+            <ion-button expand="block" (click)="confirmSubmit()">{{ text.submit }}</ion-button>
           </div>
         }
         @if (report().status === 'approved') {
@@ -234,6 +239,9 @@ function toSmallDataUrl(file: File): Promise<string> {
       top: -6px;
       right: -6px;
       margin: 0;
+      /* QR-IC-03: a touch target of 48 x 48 dp. */
+      min-width: 48px;
+      min-height: 48px;
     }
     .unsaved {
       margin-bottom: 0;
@@ -247,7 +255,7 @@ function toSmallDataUrl(file: File): Promise<string> {
     }
     .actions ion-button {
       margin: 0;
-      min-height: 44px;
+      min-height: 48px;
     }
     ion-list {
       padding: 0;
@@ -288,6 +296,7 @@ export class ReportEditorPage {
 
   private readonly store = inject(WorkStore);
   private readonly router = inject(Router);
+  private readonly files = inject(FILE_SHARE);
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
 
@@ -335,6 +344,13 @@ export class ReportEditorPage {
     const now = this.form();
     return this.editable() && now.tasksDone.trim().length > 0 && now.skillsLearned.trim().length > 0;
   });
+
+  /** True after the user pressed Submit. The necessary fields then show their error. */
+  protected readonly submitAttempted = signal(false);
+
+  protected requiredMissing(key: TextKey): boolean {
+    return this.submitAttempted() && this.form()[key].trim().length === 0;
+  }
 
   constructor() {
     // Fill the form when the week changes, or when the stored report changes and the form has no unsaved change.
@@ -410,6 +426,10 @@ export class ReportEditorPage {
   }
 
   protected async confirmSubmit(): Promise<void> {
+    if (!this.canSubmit()) {
+      this.submitAttempted.set(true);
+      return;
+    }
     const alert = await this.alerts.create({
       header: this.text.confirmHeader,
       message: this.text.confirmMessage,
@@ -425,8 +445,27 @@ export class ReportEditorPage {
     }
   }
 
+  /** FR-EXP-02: makes the PDF file of the approved report and opens the share sheet. */
   protected async exportPdf(): Promise<void> {
-    await this.toast(this.text.exportLater, 'medium');
+    const report = this.report();
+    const me = this.store.me();
+    try {
+      const pdf = buildReportPdf({
+        fullName: me.fullName,
+        companyName: me.companyName,
+        weekStart: report.weekStart,
+        minutes: this.minutes(),
+        status: report.status,
+        tasksDone: report.tasksDone,
+        skillsLearned: report.skillsLearned,
+        problems: report.problems,
+        plansNextWeek: report.plansNextWeek,
+      });
+      await this.files.sharePdf(pdfFileName('report', report.weekStart), pdf, this.text.exportPdf);
+      await this.toast(this.text.exported, 'success');
+    } catch {
+      await this.toast(this.text.exportFailed, 'danger');
+    }
   }
 
   private async submit(): Promise<void> {

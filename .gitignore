@@ -25,7 +25,7 @@ backups/
 # Local files
 OJT-Appdev-Project.zip
 docs/deliverables/source/tc.json
-.claude/settings.local.json
+.claude/
 .vscode/
 .idea/
 *.log
@@ -36,3 +36,6 @@ Thumbs.db
 CLAUDE.md
 GEMINI.md
 AGENTS.md
+
+# IT EL5 lab: the backup file is made again by lab.py (its sha256 is in E-DR-01).
+docs/it-el5/evidence/recovery/*.dump

@@ -24,7 +24,7 @@ import { DtrService } from './dtr.service';
       @if (ojt(); as o) {
         <p>{{ o.companyName }}</p>
         <ion-note class="note">{{ text.doubtfulNote }}</ion-note>
-        <app-dtr-history [weeks]="weeks()" [showDoubtful]="true" />
+        <app-dtr-history [weeks]="weeks()" [showDoubtful]="true" [photoRequired]="photoRequired()" />
       } @else if (loaded()) {
         <p>{{ text.notAssigned }}</p>
       }
@@ -56,6 +56,8 @@ export class OjtDtrPage {
   protected readonly ojt = signal<AssignedOjt | null>(null);
   protected readonly weeks = signal<HistoryWeek[]>([]);
   protected readonly loaded = signal(false);
+  /** D-81: the company of the OJT requires a photo. */
+  protected readonly photoRequired = signal(false);
 
   private readonly auth = inject(AuthService);
   private readonly assignments = inject(AssignmentRepository);
@@ -85,6 +87,7 @@ export class OjtDtrPage {
     const ojt = me ? await this.assignments.ojtOf(me, ojtId) : null;
     this.ojt.set(ojt);
     this.weeks.set(ojt ? await this.dtr.history(ojtId) : []);
+    this.photoRequired.set(ojt ? await this.assignments.photoRequired(ojtId) : false);
     this.loaded.set(true);
   }
 }

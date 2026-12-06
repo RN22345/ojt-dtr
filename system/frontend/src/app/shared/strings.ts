@@ -39,6 +39,8 @@ export const STRINGS = {
     allSynced: 'All changes synced',
     unsynced: (count: number) => `${count} unsynced ${count === 1 ? 'change' : 'changes'}`,
     issues: (count: number) => `${count} sync ${count === 1 ? 'issue' : 'issues'}`,
+    // QR-SF-04: a change stays unsynced for 72 hours or more.
+    stale: 'Some changes are not synced for 3 days or more. Connect to the network to sync them.',
   },
   dtr: {
     timeIn: 'Time in',
@@ -55,13 +57,15 @@ export const STRINGS = {
     calendarHours: (hours: number, minutes: number) => [hours ? `${hours}h` : '', minutes ? `${minutes}m` : ''].filter(Boolean).join(' '),
     saved: { in: 'Time-in saved. It will sync.', out: 'Time-out saved. It will sync.' },
     noLocation: 'The location was not available. The punch is saved without a location.',
+    noPhoto: {
+      denied: 'Saved with no photo. Give the camera permission in the Android settings for the next punch.',
+      failed: 'Saved with no photo, because the camera did not operate. Your facilitator sees "No photo".',
+    },
     failure: {
       'session-open': 'You have an open work session. Record a time-out first.',
       'no-open-session': 'You have no open work session. Record a time-in first.',
       'not-ojt': 'Only an OJT account can record a time-in or a time-out.',
       'photo-cancelled': 'Your company needs a photo for each time-in and time-out. No photo was taken, so the punch is not saved.',
-      'photo-denied': 'The app cannot use the camera. Your company needs a photo for each punch. Give the camera permission in the Android settings, then try again.',
-      'photo-failed': 'The photo was not taken. The punch is not saved. Try again.',
     },
     history: 'History',
     noPunches: 'No time-in yet.',
@@ -71,6 +75,7 @@ export const STRINGS = {
     missingTimeOut: 'Missing time-out',
     doubtfulTime: 'Doubtful time',
     noLocationFlag: 'No location',
+    noPhotoFlag: 'No photo',
     status: { pending: 'Pending sync', synced: 'Synced', issue: 'Sync issue' },
   },
   // FR-DTR-10 and FR-DTR-11: the facilitator view of the assigned OJTs.
@@ -79,6 +84,7 @@ export const STRINGS = {
     thisWeek: (time: string) => `This week: ${time}`,
     doubtful: (count: number) => `${count} doubtful ${count === 1 ? 'time' : 'times'}`,
     missing: (count: number) => `${count} missing ${count === 1 ? 'time-out' : 'time-outs'}`,
+    noPhoto: (count: number) => `${count} ${count === 1 ? 'punch' : 'punches'} with no photo`,
     notAssigned: 'This OJT is not assigned to you, or the data is not on this device yet. Pull down to sync.',
     doubtfulNote:
       'Doubtful time: the device clock can be wrong for this punch. Examine the punch before you approve the week.',
@@ -93,7 +99,7 @@ export const STRINGS = {
     discardConfirm: 'Discard this change? You cannot undo this.',
     cancel: 'Cancel',
     madeAt: (time: string) => `Made at ${time}`,
-    entity: { punches: 'Punch', weekly_reports: 'Weekly report', attachments: 'Photo' } as Record<string, string>,
+    entity: { punches: 'Punch', weekly_reports: 'Weekly report', attachments: 'Photo', profiles: 'Contact number' } as Record<string, string>,
     cause: {
       invalid_data: 'The server did not accept the data of this change.',
       file_missing: 'The photo file did not upload. Make sure that the photo is on this device, then try again.',
