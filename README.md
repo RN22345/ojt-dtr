@@ -116,4 +116,3 @@ Secrets (passwords, keys, tokens) are never in the repository. They live in loca
 - Write documents in ASD-STE100 (Simplified Technical English).
 - Record each decision in the decision log. Do not change or reuse a published ID.
 - Obey the stage gates in the test plan.
-- Contributors who use AI coding agents: read [`AGENTS.md`](AGENTS.md) first.
