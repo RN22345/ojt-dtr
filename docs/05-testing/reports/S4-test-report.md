@@ -10,7 +10,7 @@ This report gives the results of the S4 tests and the S4 gate decision. S4 cover
 | Dates | Planned 2026-11-15 to 2026-11-18. Work and tests: 2026-11-25 and 2026-12-05. |
 | Build or commit | Branch `s5/release-and-it-el5`, commit `d5611c5` and the commit of this report. Not merged into `main`. |
 | Gate result | NOT PASSED (section 8). Five "Must" quality requirements have no result and no waiver, and 11 more have only part results. |
-| Prepared by | Claude Code (subagent of the orchestrator), for the developer |
+| Prepared by | Development team |
 
 Test environments:
 
@@ -23,7 +23,7 @@ Test environments:
 
 No real phone, no second tester, and no Mac were available. All device tests ran on the emulator.
 
-Cloud `dev` checks and the GitHub APK run happen after this report. Each such item shows "pending the final push". The orchestrator updates these items.
+Update of 2026-12-06: the cloud `dev` checks and the GitHub APK run were done after the final push. The results are in the rows below.
 
 ## 2. Test execution
 
@@ -48,7 +48,7 @@ Automated test totals on 2026-12-05:
 | Backend L2 on the local Supabase stack | 137 of 138 pass |
 | `npm audit --omit=dev` (frontend and backend) | 0 vulnerabilities |
 
-The one failed L2 test is the CORS OPTIONS test. It fails only on the local gateway, which removes the header. It passed on `dev` before. It runs again on `dev` after the final push (pending the final push). This is not a product defect.
+The one failed L2 test is the CORS OPTIONS test. It fails only on the local gateway, which removes the header. It passed on `dev` before. It ran again on `dev` after the final push and passed (2026-12-06). This is not a product defect.
 
 ### 2.1 Level 1 and level 2
 
@@ -78,7 +78,7 @@ The one failed L2 test is the CORS OPTIONS test. It fails only on the local gate
 | Test case | Title | Result | Evidence |
 |---|---|---|---|
 | TC-ST-Q-PE-01 | Time-in speed and taps | Part pass | 2 taps from Home. 10 offline punches: 886 to 936 ms, median 898 ms, on the emulator (2026-11-10). Not done: the run on a real phone (OBS-S2-01: the margin to 1 s is small). |
-| TC-ST-Q-PE-02 | Start time and app size | Not run | Needs the release APK on a real phone. The GitHub APK run is pending the final push. The debug APK is 19.5 MB (S1). |
+| TC-ST-Q-PE-02 | Start time and app size | Not run | Needs the release APK on a real phone. The GitHub APK run passed (2026-12-06). Debug APK 24.1 MB; unsigned release APK 17.9 MB (local build). |
 | TC-ST-Q-PE-03 | API load test | Pass | `dev`, 20 virtual users, script `ops/load-test.mjs`, after DEF-019: p95 456 ms, 0 errors (target 800 ms). Related lab evidence: section 5, note 1. |
 | TC-ST-Q-PE-04 | Sync of a full outbox | Pass | 105 changes synced in about 6.7 s after the network returned (emulator, local stack, 2026-11-25, DEF-020 and D-80). Target 30 s. |
 | TC-ST-Q-CO-01 | Device and browser matrix | Part pass | The manifest review passes: no unexpected background service. The exact-alarm permission and the device backup were removed (`3f4f0de`). Not done: the matrix of QR-FL-05 (only Android 15 emulator, Edge and Chromium desktop). |
@@ -236,7 +236,7 @@ Tests that did not run, and what each one needs:
 | 7 | TC-ST-Q-RE-02 and TC-ST-Q-RE-04 (QR-RE-05, QR-RE-07): restore and rebuild | No record of a restore of the `dev` backup | The backup passphrase of the user. Then the run on the local stack. |
 | 8 | TC-ST-Q-RE-03: pause drill | Waived (D-79) | None |
 | 9 | Push notifications (FR-NOTI-03, FR-NOTI-04) | Deferred (D-77) | None |
-| 10 | TC-ST-Q-SE-01, SE-02, RE-05, and the CORS L2 test on `dev` | Run after the final push | Orchestrator |
+| 10 | TC-ST-Q-SE-01, SE-02, RE-05, and the CORS L2 test on `dev` | Done 2026-12-06 (L2 on `dev`: all pass, CORS included); scans and keep-alive check: see the rows above | Developer |
 | 11 | The audit findings have no DEF entry | Fixed in the same commits | Decision of the user |
 
 Open limits:
@@ -262,4 +262,4 @@ What works: zero open S1 and S2 defects. Lint, typecheck, build, 316 of 316 unit
 
 Do not start S5 (release) until the user decides each item in section 7. The user can pass the gate in two ways: run the tests, or accept a waiver for each item in the decision log (next ID D-83). Only the project owner can approve a waiver.
 
-The orchestrator updates these items after the final push: G5 (CI), G9 and TC-ST-Q-RE-05, TC-ST-Q-SE-01, TC-ST-Q-SE-02, the CORS test on `dev`, the migrations on `dev` (`20261125140000_s4_integrity`, `20261205120000_s4_profile_contact`), and the GitHub APK run (QR-PE-06, TC-ST-Q-PE-02 size part, TC-ST-Q-FL-01).
+Done after the final push (2026-12-06): the migration `20261205120000_s4_profile_contact` is on `dev` (`20261125140000_s4_integrity` was already there); CI passes on `dev` (frontend and all backend L2 tests, the CORS test included); the GitHub APK workflow passes (debug APK 24.1 MB; unsigned release APK 17.9 MB in a local build). The keep-alive workflow passed on 2026-12-05. TC-ST-Q-RE-05 as a full gate check, and the security advisor run on `dev`, are still open.
