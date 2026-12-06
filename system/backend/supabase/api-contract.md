@@ -87,6 +87,8 @@ There is no UPDATE or DELETE policy. Thus a file cannot be replaced or deleted (
 | `sync_pull` | `p_cursor bigint` (default 0), `p_epoch uuid` (default null), `p_limit int` (1 to 500, default 500) | `jsonb` (see 5.2) | `authenticated`: active OJT and facilitator only | Offline sync design, section 5 |
 | `admin_dashboard` | None | Table (see 5.3) | `authenticated`: active admin only (others: error `42501`) | Admin dashboard (D-70) |
 | `admin_export_reports` | `p_batch_id uuid` | Table of `ojt_id`, `ojt_name`, `company_name`, `facilitator_name`, `week_start`, `status`, `updated_at`, ordered by `ojt_name`, `week_start` | `authenticated`: active admin only (others: error `42501`) | Report summary of a batch for the CSV export (FR-EXP-03, D-76). A null batch ID: error `22023`. One row for each report that is not deleted, of each OJT with an assignment in the batch. Company and facilitator from the active assignment in the batch, else the newest one. |
+| `analytics_refresh` | None | `jsonb`: the run row (see 5.4) | `authenticated`: active admin only (others: error `42501`) | Runs `dw.run_etl()` (FR-MON-05, D-83) |
+| `analytics_data` | `p_batch uuid` (default null: all batches) | `jsonb` (see 5.4) | `authenticated`: active admin only (others: error `42501`) | KPI tiles and the four charts of the analytics page (FR-MON-05, D-83) |
 
 ### 5.1 `sync_push`
 
@@ -137,6 +139,14 @@ One row for each active assignment that is not deleted. Order: OJT name.
 | `logged_minutes` | bigint | Minutes of the closed work sessions. Same pairing rule as `hours.ts`: deleted punches and corrected punches do not count. An open session counts zero. |
 | `late_reports` | int | Full past weeks (Monday to Sunday, Asia/Manila) that are in the batch dates and have no report with the status `submitted` or `approved` |
 | `behind` | boolean | `late_reports > 0` or `logged_minutes < 0.9 x expected`. Expected = full past weeks x 2400 minutes, not more than `required_hours` x 60. |
+
+### 5.4 `analytics_refresh` and `analytics_data`
+
+The warehouse is the schema `dw` (migration `20261206120000_s5_analytics`). It is not a Data API schema, and `anon` and `authenticated` have no grant on it. A pg_cron job `dw-nightly-etl` runs `dw.run_etl('schedule')` at 18:00 UTC (02:00 Asia/Manila).
+
+Run row: `{run_id, started_at, ended_at, status, trigger, days_reloaded, attendance_rows, report_rows, rejected_rows}`. `trigger` is `admin` or `schedule`. `days_reloaded` is 0 when no punch and no assignment changed after the last good run.
+
+`analytics_data` response: `{last_run, batches: [{id, name}], kpis: {ojts, total_minutes, hours, late_day_pct, approved_pct}, weekly_hours: [{batch_id, batch_name, week_start, avg_hours}], behind: [{company_id, company_name, ojts, behind, behind_pct}] (top 10), review_time: [{facilitator_id, facilitator_name, expected, missing_pct, late_pct, avg_hours}], late_by_weekday: [{iso_dow, late_pct, days}] (1 to 5)}`. Hours and percents have one decimal. The minutes use the pairing rule of `admin_dashboard` (5.3), so `total_minutes` is the sum of its `logged_minutes`. `behind` uses the rule of 5.3. A late time-in is a first time-in after 08:15 Asia/Manila. `batches` always lists all batches.
 
 ## 6. Edge Functions
 
