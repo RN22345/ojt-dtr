@@ -1,6 +1,7 @@
 {
   "_rule": "D-52. An item is covered when at least one L2 test runs it and checks its result (allow or deny for a policy). Empty list: not covered. tests/coverage-map.test.ts checks that this map lists each item of the migrations.",
   "functions": {
+    "private.mirror_audit": ["TC-CI-AUD-03"],
     "dw.run_etl": ["TC-CI-MON-01"],
     "dw.run_json": ["TC-CI-MON-01"],
     "ops.heartbeat": ["TC-ST-Q-RE-05"],
