@@ -144,7 +144,7 @@ One row for each active assignment that is not deleted. Order: OJT name.
 
 The warehouse is the schema `dw` (migration `20261206120000_s5_analytics`). It is not a Data API schema, and `anon` and `authenticated` have no grant on it. A pg_cron job `dw-nightly-etl` runs `dw.run_etl('schedule')` at 18:00 UTC (02:00 Asia/Manila).
 
-Run row: `{run_id, started_at, ended_at, status, trigger, days_reloaded, attendance_rows, report_rows, rejected_rows}`. `trigger` is `admin` or `schedule`. `days_reloaded` is 0 when no punch and no assignment changed after the last good run.
+Run row: `{run_id, started_at, ended_at, status, trigger, days_reloaded, attendance_rows, report_rows, rejected_rows}`. `trigger` is `admin` or `schedule`. `days_reloaded` is 0 when no punch and no assignment changed after the last good run. The watermark of a run is not after the start of the oldest other open write transaction, so the next run also reads a punch that commits while a run operates.
 
 `analytics_data` response: `{last_run, batches: [{id, name}], kpis: {ojts, total_minutes, hours, late_day_pct, approved_pct}, weekly_hours: [{batch_id, batch_name, week_start, avg_hours}], behind: [{company_id, company_name, ojts, behind, behind_pct}] (top 10), review_time: [{facilitator_id, facilitator_name, expected, missing_pct, late_pct, avg_hours}], late_by_weekday: [{iso_dow, late_pct, days}] (1 to 5)}`. Hours and percents have one decimal. The minutes use the pairing rule of `admin_dashboard` (5.3), so `total_minutes` is the sum of its `logged_minutes`. `behind` uses the rule of 5.3. A late time-in is a first time-in after 08:15 Asia/Manila. `batches` always lists all batches.
 

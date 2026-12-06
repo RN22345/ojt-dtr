@@ -129,7 +129,12 @@ declare
 begin
   perform pg_advisory_xact_lock(hashtext('dw.run_etl'));
   v_from := coalesce((select max(r.watermark_to) from dw.etl_runs r where r.status = 'ok'), '-infinity');
-  v_to := clock_timestamp();
+  -- A punch row gets now(), the start time of its transaction. A transaction that has not committed yet is
+  -- not visible to this run. Thus the new watermark is not after the start of the oldest other transaction
+  -- that writes, and the next run reads its rows (">=" below). If the view hides that start, use the clock.
+  v_to := least(clock_timestamp(), coalesce(
+    (select min(s.xact_start) from pg_catalog.pg_stat_activity s
+     where s.backend_xid is not null and s.pid <> pg_catalog.pg_backend_pid()), 'infinity'));
 
   insert into dw.etl_runs (started_at, watermark_from, watermark_to, status, trigger)
   values (clock_timestamp(), v_from, v_to, 'running', p_trigger) returning run_id into v_run;
@@ -161,9 +166,9 @@ begin
   end if;
   create temporary table etl_ojts on commit drop as
   select p.ojt_id from public.punches p
-  where greatest(p.server_received_at, p.updated_at) > v_from
+  where greatest(p.server_received_at, p.updated_at) >= v_from
   union
-  select a.ojt_id from public.ojt_assignments a where a.updated_at > v_from;
+  select a.ojt_id from public.ojt_assignments a where a.updated_at >= v_from;
 
   select count(distinct (p.ojt_id, (p.device_time at time zone 'Asia/Manila')::date)) into v_days
   from public.punches p where p.ojt_id in (select ojt_id from pg_temp.etl_ojts);
@@ -342,15 +347,21 @@ begin
   rep as (
     select r.* from dw.fact_weekly_report r where v_bk is null or r.batch_key = v_bk
   ),
+  -- Group first, then join: a correlated subquery for each OJT reads all fact rows again (slow).
   ojt as (
-    select k.ojt_key, k.company_key,
-           coalesce((select sum(a.worked_minutes) from att a where a.ojt_key = k.ojt_key), 0) as minutes,
-           (select count(*) from rep r where r.ojt_key = k.ojt_key) as full_weeks,
-           (select count(*) from rep r where r.ojt_key = k.ojt_key
-              and r.status not in ('submitted', 'approved')) as late,
-           (select b.required_hours from dw.dim_batch b where b.batch_key = k.batch_key) as required_hours
+    select k.ojt_key, k.company_key, coalesce(m.minutes, 0) as minutes, coalesce(w.full_weeks, 0) as full_weeks,
+           coalesce(w.late, 0) as late, b.required_hours
     from (select distinct ojt_key, company_key, batch_key from att
           union select distinct ojt_key, company_key, batch_key from rep) k
+    join dw.dim_batch b on b.batch_key = k.batch_key
+    left join (select a.ojt_key, sum(a.worked_minutes) as minutes from att a group by a.ojt_key) m
+      on m.ojt_key = k.ojt_key
+    left join (select r.ojt_key, count(*) as full_weeks,
+                      count(*) filter (where r.status not in ('submitted', 'approved')) as late
+               from rep r group by r.ojt_key) w on w.ojt_key = k.ojt_key
+  ),
+  batch_ojts as (
+    select a.batch_key, count(distinct a.ojt_key) as n from att a group by a.batch_key
   )
   select jsonb_build_object(
     'last_run', (select dw.run_json(max(r.run_id)) from dw.etl_runs r where r.status = 'ok'),
@@ -369,10 +380,10 @@ begin
                        order by x.start_date, x.batch_name, x.week_start)
       from (
         select b.batch_id, b.batch_name, b.start_date, a.week_start,
-               round(sum(a.worked_minutes) / 60.0
-                     / (select count(distinct a2.ojt_key) from att a2 where a2.batch_key = a.batch_key), 1) as avg_hours
+               round(sum(a.worked_minutes) / 60.0 / n.n, 1) as avg_hours
         from att a join dw.dim_batch b on b.batch_key = a.batch_key
-        group by b.batch_id, b.batch_name, b.start_date, a.batch_key, a.week_start
+        join batch_ojts n on n.batch_key = a.batch_key
+        group by b.batch_id, b.batch_name, b.start_date, a.week_start, n.n
       ) x), '[]'::jsonb),
     'behind', coalesce((
       select jsonb_agg(jsonb_build_object('company_id', x.company_id, 'company_name', x.company_name,
