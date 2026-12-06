@@ -90,8 +90,24 @@ app-admin-page app-page-header ion-toolbar {
   --border-width: 0 0 1px;
   --border-color: var(--lb-panel-border);
 }
+/* The admin header is white. Ionic gives toolbar buttons the --ion-toolbar-color (white for the mobile
+   header), so set the colour here. Else the Log out text is white on white (Firefox). */
 app-admin-page app-page-header ion-buttons ion-button {
+  --ion-toolbar-color: var(--lb-admin-link);
   --color: var(--lb-admin-link);
+  color: var(--lb-admin-link);
+}
+app-admin-page app-page-header ion-button.logout {
+  --border-color: var(--lb-admin-link);
+  --border-width: 1.5px;
+  --border-radius: var(--radius-s);
+  --padding-start: 12px;
+  --padding-end: 14px;
+  font-weight: 600;
+}
+app-admin-page app-page-header ion-button.logout ion-icon {
+  font-size: 18px;
+  margin-inline-end: 6px;
 }
 
 /* Bottom navigation: a raised amber icon in a smooth white notch */

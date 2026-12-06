@@ -17,7 +17,7 @@ import {
   LoadingController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { notificationsOutline, personCircleOutline } from 'ionicons/icons';
+import { logOutOutline, notificationsOutline, personCircleOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/auth/auth.service';
 import { LogoutService } from '../../core/auth/logout.service';
 import { WorkStore } from '../../data/store/work-store.service';
@@ -25,7 +25,7 @@ import { UI_STRINGS } from '../strings-ui';
 import { SyncStatusBarComponent } from '../sync-status/sync-status-bar.component';
 import { STRINGS } from '../strings';
 
-addIcons({ notificationsOutline, personCircleOutline });
+addIcons({ logOutOutline, notificationsOutline, personCircleOutline });
 
 @Component({
   selector: 'app-page-header',
@@ -53,7 +53,10 @@ addIcons({ notificationsOutline, personCircleOutline });
             </ion-button>
           }
           @if (!mobileRole()) {
-            <ion-button [disabled]="busy()" (click)="logout()">{{ strings.logout }}</ion-button>
+            <ion-button class="logout" fill="outline" [disabled]="busy()" (click)="logout()">
+              <ion-icon slot="start" name="log-out-outline" aria-hidden="true" />
+              {{ strings.logout }}
+            </ion-button>
           }
         </ion-buttons>
       </ion-toolbar>
