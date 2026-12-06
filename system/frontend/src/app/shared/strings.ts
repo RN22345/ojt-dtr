@@ -130,6 +130,7 @@ export const STRINGS = {
     adminBatches: 'Batches',
     adminAssignments: 'Assignments',
     adminAudit: 'Audit log',
+    adminAnalytics: 'Analytics',
     profile: 'Profile',
     notifications: 'Notifications',
     syncIssues: 'Sync issues',

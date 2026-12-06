@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, Type, input } from '@angular/core';
 import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  analyticsOutline,
   businessOutline,
   calendarOutline,
   checkmarkDoneOutline,
@@ -27,6 +28,7 @@ export interface ShellTab {
 }
 
 addIcons({
+  analyticsOutline,
   businessOutline,
   calendarOutline,
   checkmarkDoneOutline,

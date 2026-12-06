@@ -295,6 +295,7 @@ The system uses the Free plan of Supabase. The Free plan pauses a project after 
 |---|---|---|
 | Keep-alive | Two automatic calls write a heartbeat to the database. They keep the project active. | Each day |
 | Weekly backup | An automatic job saves a copy of the data. The Free plan has no automatic backup. | Each Sunday |
+| Analytics refresh | An automatic job loads the new data into the analytics warehouse (section 13). | Each night at 02:00 |
 
 You do not start these operations. The developer examines them. If the web app does not open, or the pages show "The page could not get the data from the server" for a long time, the project can be paused. Tell the developer. The technical steps are in `docs/07-operations/free-tier-operations-runbook.md`.
 
@@ -318,3 +319,23 @@ You do not start these operations. The developer examines them. If the web app d
 | A facilitator sees no OJT. | No OJT is assigned to the facilitator, or the phone did not sync. | Examine the **Assignments** page. Ask the facilitator to pull the page down in the app. |
 | The dashboard shows an OJT as **Behind**. | The OJT has late reports or has logged less than 90% of the expected hours. | Tell the facilitator and the OJT. |
 | A user forgets the password. | - | Use **Reset password** (section 4.4). |
+
+## 13. Analytics
+
+The **Analytics** page shows charts of the attendance and the weekly reports. The data comes from the analytics warehouse, not directly from the records. The warehouse gets new data each night at 02:00 and when you refresh it. The page needs a network.
+
+1. Open **Analytics**.
+2. Read the time of the last refresh next to **Refresh data**.
+3. To get the newest data, click **Refresh data**. Wait for the message "The warehouse has the new data."
+4. To see one batch, choose a **Batch** in the filter. Choose **All** to see all batches.
+5. To read the numbers of a chart, open **Table view** below the chart.
+
+| Item | Meaning | Use it to decide |
+|---|---|---|
+| Tiles | OJTs with attendance, hours logged, percent of days with a late time-in, percent of expected weekly reports that are approved | The general state of the selection |
+| Weekly hours for each OJT, by batch | Average logged hours for each OJT of the batch, for each week. The dashed line is 40 hours. | Which batch needs a schedule follow-up |
+| OJTs behind schedule, by host company | The 10 host companies with the highest percent of OJTs behind schedule. The rule is the rule of the dashboard (section 3). | Which host company to call or visit first |
+| Review time of weekly reports, by facilitator | Average hours from the first submit of a report to the decision. The dashed line is 48 hours. The table also shows the missing and late reports. | Which facilitator needs a reminder |
+| Late time-in, by weekday | Percent of OJT-days with the first time-in after 08:15, Monday to Friday | On which days to remind the OJTs of the time rules |
+
+NOTE: The hours on the **Analytics** page and on the **Dashboard** are the same after a refresh. Before a refresh, the **Analytics** page can show older numbers.
