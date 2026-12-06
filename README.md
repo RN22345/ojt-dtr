@@ -22,23 +22,24 @@ The Markdown files in this repository are the source of the documents. The Drive
 | Stage | Name | Status |
 |---|---|---|
 | S0 | Plan and design | Done. Gate passed on 2026-10-25. |
-| S1 | Foundation (login, database, CI, keep-alive) | Code and tests done. The gate waits for two keep-alive items (external cron service and calendar reminders). |
-| S2 | Offline core (DTR and sync) | Done and tested on an Android emulator. The gate waits for the S1 gate. |
-| S3 | Weekly reports, corrections, admin web app | Not started |
-| S4 | Completion and quality tests on a real phone | Not started |
-| S5 | Release and documentation | Not started |
+| S1 | Foundation (login, database, CI, keep-alive) | Done. Gate passed on 2026-11-10. |
+| S2 | Offline core (DTR and sync) | Done. Gate passed on 2026-11-10. |
+| S3 | Weekly reports, corrections, admin web app | Done. Gate passed on 2026-11-10. |
+| S4 | Completion and quality tests | Functions done and automated tests pass. Gate not passed on 2026-12-05: the tests on a real phone and with users are not done yet. See [`S4-test-report.md`](docs/05-testing/reports/S4-test-report.md). |
+| S5 | Release and documentation | In progress. The user and admin manuals and the APK build workflow are done. The production project and the signed release APK are not done. |
 
 What works today:
 
 - **Login** for the three roles, with the platform rule: OJT and facilitator use the mobile app, admin uses the web app.
-- **OJT**: time in and time out in one tap, offline. Optional location and selfie (the company sets this). DTR history with the sync status of each punch. A warning before a logout that would lose unsynced changes.
+- **OJT**: time in and time out in one tap, offline. Optional location and selfie (the company sets this). If the camera is not available, the punch is saved with a "No photo" flag. DTR history with the sync status of each punch. Weekly reports, correction requests, progress to the required hours, local reminders, and a profile with contact details.
 - **Sync**: save first, send later. Retries, a "Sync issues" screen, and an automatic recovery if the server is rebuilt.
-- **Facilitator**: the list of assigned OJTs, with each OJT's hours and DTR. Punches with a doubtful device clock are flagged.
+- **Facilitator**: the list of assigned OJTs, with each OJT's hours and DTR. Review of weekly reports and correction requests. Punches with a doubtful device clock are flagged.
+- **Admin web app**: dashboard, users (also import from a CSV file), companies, batches, assignments, audit log, and data export.
 - **Backend**: the database with access rules for each role, an audit log, photo storage, and the sync functions.
 
-Not built yet (wireframes only): OJT Home, Reports, Progress, Profile, Notifications, facilitator Reviews, and the admin web pages. These come in S3 and S4.
+Automated tests: 316 frontend tests and 138 backend tests. GitHub Actions runs lint, unit tests, and backend tests on each push. A second workflow builds the Android APK.
 
-Automated tests: 184 frontend tests and 92 backend tests. GitHub Actions runs lint, unit tests, and backend tests on each push.
+Manuals: [`user-manual.md`](docs/06-user-docs/user-manual.md) and [`admin-manual.md`](docs/06-user-docs/admin-manual.md).
 
 ## Technology
 
@@ -116,4 +117,3 @@ Secrets (passwords, keys, tokens) are never in the repository. They live in loca
 - Write documents in ASD-STE100 (Simplified Technical English).
 - Record each decision in the decision log. Do not change or reuse a published ID.
 - Obey the stage gates in the test plan.
-- Contributors who use AI coding agents: read [`AGENTS.md`](AGENTS.md) first.
