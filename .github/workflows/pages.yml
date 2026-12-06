@@ -1,0 +1,48 @@
+# Admin web app on GitHub Pages (static admin host, D-84). It runs for a push to main that changes the app,
+# or by hand. The build uses environment.prod.ts (cloud project ojt-dtr-dev until prod exists).
+# 404.html is a copy of index.html, so a deep link (for example /ojt-dtr/admin/analytics) opens the app.
+name: pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['system/frontend/**', '.github/workflows/pages.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: system/frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: system/frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng build --configuration production --base-href /ojt-dtr/
+      - run: cp www/index.html www/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: system/frontend/www
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

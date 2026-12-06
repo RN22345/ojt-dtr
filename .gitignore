@@ -39,3 +39,11 @@ AGENTS.md
 
 # IT EL5 lab: the backup file is made again by lab.py (its sha256 is in E-DR-01).
 docs/it-el5/evidence/recovery/*.dump
+
+# IT EL5 report and lab evidence: local only, the files go to Google Drive (02 IT EL5).
+docs/it-el5/
+
+# Local archives and spreadsheets (not project files)
+*.zip
+*.rar
+*.xlsx
