@@ -206,6 +206,8 @@ export class SyncEngine {
   ): Promise<void> {
     const doneOpIds: string[] = [];
     const done = new Map<string, SyncDone>();
+    // The reports that got a status event in this batch. The server changed them after the report operation.
+    const eventReports = new Set<string>();
     for (const op of ops) {
       const result = byId.get(op.opId);
       if (!result) {
@@ -219,6 +221,9 @@ export class SyncEngine {
       }
       doneOpIds.push(op.opId);
       counts.pushed++;
+      if (op.entity === 'report_events') {
+        eventReports.add(String((op.payload as Record<string, unknown>)['report_id']));
+      }
       // The newest good result of a record gives the copy for `markSynced`. The order of the batch stays the same.
       done.set(recordKey(op.entity, op.entityId), { entity: op.entity, entityId: op.entityId, record: result.record ?? null });
     }
@@ -226,7 +231,7 @@ export class SyncEngine {
       return;
     }
     await removeOps(db, doneOpIds);
-    await this.syncDone(db, done);
+    await this.syncDone(db, done, eventReports);
   }
 
   /** The `rejected` and `conflict` results keep their own handling. They are rare. */
@@ -236,13 +241,32 @@ export class SyncEngine {
   }
 
   /** The records with no other operation in the outbox go to `synced` with the server copy. */
-  private async syncDone(db: LocalDb, done: ReadonlyMap<string, SyncDone>): Promise<void> {
+  private async syncDone(db: LocalDb, done: ReadonlyMap<string, SyncDone>, eventReports: ReadonlySet<string>): Promise<void> {
     const waiting = await entitiesWithOtherOps(db, [...done.values()]);
     for (const [key, pair] of done) {
-      if (!waiting.has(key)) {
+      // The copy from a report operation is older than the server row if a status event follows it.
+      // Do not write that copy, else a submitted report shows as a draft. The next pull gives the new row.
+      const skip = pair.entity === 'weekly_reports' && (eventReports.has(pair.entityId) || (await this.hasEventOp(db, pair.entityId)));
+      if (!waiting.has(key) && !skip) {
         await markSynced(db, pair.entity, pair.entityId, pair.record);
       }
     }
+    // A report with a sent event is synced when no operation of it is left. Its content stays as it is locally.
+    for (const reportId of eventReports) {
+      const left = await entitiesWithOtherOps(db, [{ entity: 'weekly_reports', entityId: reportId }]);
+      if (left.size === 0 && !(await this.hasEventOp(db, reportId))) {
+        await db.run("update weekly_reports set sync_status = 'synced' where id = ? and sync_status = 'pending'", [reportId]);
+      }
+    }
+  }
+
+  /** True if a status event of the report is still in the outbox (a later batch). */
+  private async hasEventOp(db: LocalDb, reportId: string): Promise<boolean> {
+    const rows = await db.query<{ n: number }>(
+      "select count(*) as n from outbox where entity = 'report_events' and payload like ?",
+      [`%"report_id":"${reportId}"%`],
+    );
+    return Number(rows[0]?.n ?? 0) > 0;
   }
 
   /**
