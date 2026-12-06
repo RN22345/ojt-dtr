@@ -2,14 +2,14 @@
 
 This guide tells you how to open and use the OJT-DTR system on an Android phone and in a web browser. You do not need technical knowledge.
 
-NOTE: This guide is for the current test version (stage S4, 2026-12-05). Push notifications are not in this version (section 5). For the full steps of each role, read `user-manual.md` (OJT and facilitator, mobile app) and `admin-manual.md` (admin, web app).
+NOTE: This guide is for the current test version (v1.0.0-rc.2, 2026-12-06). Push notifications are not in this version (section 5). For the full steps of each role, read `user-manual.md` (OJT and facilitator, mobile app) and `admin-manual.md` (admin, web app).
 
 ## 1. What you need
 
 | Item | Details |
 |---|---|
 | Account | An email address and a password. The developer gives them to you. You cannot make your own account. |
-| For the mobile app | An Android phone with Android 11 or later, and the app file `app-debug.apk` (about 22 MB) from the developer. |
+| For the mobile app | An Android phone with Android 11 or later, and the app file `logbound-debug.apk` (about 20 MB) from the release page https://github.com/RN22345/ojt-dtr/releases. |
 | For the web app | The developer's PC, with the web app started (section 4). |
 | Internet | Necessary for the first login only. After that, the mobile app operates without internet. |
 
@@ -25,7 +25,7 @@ If you log in with the wrong app for your role, the app shows a message and does
 
 ## 2. Install the mobile app (Android)
 
-1. Get the file `app-debug.apk` from the developer (for example, through Google Drive or a USB cable).
+1. On the phone, open the release page and download `logbound-debug.apk` from the newest release (under **Assets**). You can also get the file from the developer through Google Drive or a USB cable.
 2. On the phone, open the file (usually in the **Downloads** folder or the **Files** app).
 3. If the phone shows "For your security, your phone is not allowed to install unknown apps", tap **Settings**, turn on **Allow from this source**, then go back.
 4. Tap **Install**. Wait until you see "App installed".
@@ -85,12 +85,13 @@ To send and get records immediately, pull the page down (pull-to-refresh).
 
 ## 4. Use the web app (admin)
 
-At this time, the web app runs only on the developer's PC. It is not on the internet yet (that comes in stage S5).
+The web app is on the internet (GitHub Pages). It needs a network.
 
-1. Ask the developer to start the web app on the PC.
-2. On that PC, open Chrome, Edge, or Firefox.
-3. Go to `http://localhost:8100`.
-4. Log in with an admin account.
+1. Open Chrome, Edge, or Firefox on any computer.
+2. Go to `https://rn22345.github.io/ojt-dtr/`.
+3. Log in with an admin account.
+
+NOTE: If the page is blank after a new version, reload the page with Ctrl+F5.
 
 ## 5. What is not available yet
 

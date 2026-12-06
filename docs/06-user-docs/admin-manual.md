@@ -7,7 +7,7 @@ This manual tells the admin how to use the LogBound web app (project name OJT-DT
 Only an admin account can use the web app. If an OJT or a facilitator logs in to the web app, the app shows a message and does not let the user in. If an admin logs in to the mobile app, the mobile app also shows a message and does not let the admin in.
 
 1. Open Chrome, Edge, or Firefox.
-2. Go to the web address that the developer gives to you.
+2. Go to `https://rn22345.github.io/ojt-dtr/`.
 3. Type your email address in **Email**.
 4. Type your password in **Password**.
 5. Click **Log in**. The **Dashboard** opens.
@@ -259,6 +259,8 @@ The **Audit log** page shows who changed what and when. The system records each 
 3. Click **Apply filters**.
 4. Use **Previous** and **Next** to move between pages. Each page has 50 records. The page shows "Page n of n (n records)".
 5. Click **Reset filters** to remove the filters.
+
+NOTE: The system also sends a copy of each new audit entry to a MongoDB Atlas database (collection `activity_log`) for activity analysis (FR-AUD-03). You do not need to do anything for this. If the copy fails, the audit log and the app do not change.
 
 ## 9. CSV export of the summaries
 
