@@ -297,13 +297,19 @@ describe('TC-CI-ADM-01 admin_dashboard', () => {
   it('TC-CI-ADM-01 logged minutes agree with the pairing rule of hours.ts', async () => {
     const { data } = await admin.rpc('admin_dashboard');
     const row = ((data ?? []) as Row[]).find((r) => r.ojt_id === SEED.ojt4.id)!;
-    const punches = await admin
-      .from('punches')
-      .select('id, type, device_time, corrects_punch_id')
-      .eq('ojt_id', SEED.ojt4.id)
-      .is('deleted_at', null)
-      .limit(5000);
-    const list = punches.data ?? [];
+    // Read all pages: the API gives at most 1000 rows in one response, and test runs on dev add punches.
+    const list: { id: string; type: string; device_time: string; corrects_punch_id: string | null }[] = [];
+    for (let from = 0; ; from += 1000) {
+      const page = await admin
+        .from('punches')
+        .select('id, type, device_time, corrects_punch_id')
+        .eq('ojt_id', SEED.ojt4.id)
+        .is('deleted_at', null)
+        .order('id')
+        .range(from, from + 999);
+      list.push(...(page.data ?? []));
+      if ((page.data ?? []).length < 1000) break;
+    }
     const corrected = new Set(list.map((p) => p.corrects_punch_id).filter(Boolean));
     const sorted = list
       .filter((p) => !corrected.has(p.id))
