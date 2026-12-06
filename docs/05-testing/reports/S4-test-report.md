@@ -260,6 +260,6 @@ Reasons:
 
 What works: zero open S1 and S2 defects. Lint, typecheck, build, 316 of 316 unit tests, and 137 of 138 L2 tests pass. The backend and the offline core have measured results. The S4 functions (MON, EXP, NOTI local, AUD, profile contact, CSV import) are built and tested at unit and L2 level.
 
-Do not start S5 (release) until the user decides each item in section 7. The user can pass the gate in two ways: run the tests, or accept a waiver for each item in the decision log (next ID D-83). The agent must not write a waiver without the user.
+Do not start S5 (release) until the user decides each item in section 7. The user can pass the gate in two ways: run the tests, or accept a waiver for each item in the decision log (next ID D-83). Only the project owner can approve a waiver.
 
 The orchestrator updates these items after the final push: G5 (CI), G9 and TC-ST-Q-RE-05, TC-ST-Q-SE-01, TC-ST-Q-SE-02, the CORS test on `dev`, the migrations on `dev` (`20261125140000_s4_integrity`, `20261205120000_s4_profile_contact`), and the GitHub APK run (QR-PE-06, TC-ST-Q-PE-02 size part, TC-ST-Q-FL-01).
