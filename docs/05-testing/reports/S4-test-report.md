@@ -90,9 +90,9 @@ The one failed L2 test is the CORS OPTIONS test. It fails only on the local gate
 | TC-ST-Q-RE-02 | Backup restore | Not run | The weekly backup exists, and a decrypt test passed (2026-10-26). No restore to a new database is recorded. Needs the backup passphrase of the user. The restore script `ops/prepare-restore.py` exists. |
 | TC-ST-Q-RE-03 | Pause drill | Waived (D-79) | The user waived the drill on 2026-11-25. Related passes: TC-SI-SYNC-06 (S2) and TC-ST-Q-RE-05. |
 | TC-ST-Q-RE-04 | Rebuild drill | Not run | Same cause as TC-ST-Q-RE-02. The drill needs the newest backup and the passphrase. D-78 limits it to the database (no photos). |
-| TC-ST-Q-RE-05 | Keep-alive check | Not run for S4 | It passed at the S1, S2, and S3 gates (2026-11-10). It must run again at this gate on `dev`: pending the final push. |
-| TC-ST-Q-SE-01 | Security scans | Part pass | `npm audit --omit=dev`: 0 vulnerabilities (frontend and backend, 2026-12-05). Supabase security advisor on `dev`: 0 errors (2026-11-25). All 13 `public` tables have RLS (contract review). Not done: advisor run again after the S4 migrations, and a TLS check (pending the final push). |
-| TC-ST-Q-SE-02 | Secrets and logs | Part pass | Fixes: JSON log lines with a request ID (`d53b6a2`) and no fault injector in the release build (`dc02990`, `fault-setup.prod.ts`). A pattern scan of the tracked files (JWT, key, and token patterns) gives 0 hits. Only `.env.example` is tracked as an env file. Not done: a scan with a dedicated tool, a log check on `dev`, and a check of the release bundle (pending the final push). |
+| TC-ST-Q-RE-05 | Keep-alive check | Not run for S4 | It passed at the S1, S2, and S3 gates (2026-11-10). It must run again at this gate on `dev`: still open (not run after the final push). |
+| TC-ST-Q-SE-01 | Security scans | Part pass | `npm audit --omit=dev`: 0 vulnerabilities (frontend and backend, 2026-12-05). Supabase security advisor on `dev`: 0 errors (2026-11-25). All 13 `public` tables have RLS (contract review). Not done: advisor run again after the S4 migrations, and a TLS check (still open). |
+| TC-ST-Q-SE-02 | Secrets and logs | Part pass | Fixes: JSON log lines with a request ID (`d53b6a2`) and no fault injector in the release build (`dc02990`, `fault-setup.prod.ts`). A pattern scan of the tracked files (JWT, key, and token patterns) gives 0 hits. Only `.env.example` is tracked as an env file. Not done: a scan with a dedicated tool, a log check on `dev`, and a check of the release bundle (still open). |
 | TC-ST-Q-SE-03 | Token storage on the device | Pass | The mobile app keeps tokens in secure storage. The web app uses `sessionStorage`. No `localStorage` use (review 2026-11-25). QR-SE-10 is not done, so the second condition does not apply. |
 | TC-ST-Q-SE-04 | Record integrity | Pass | The migration `20261125140000_s4_integrity` adds the decision device ID, input checks, and the punch check. L2 tests (UPDATE and DELETE of a punch refused, concurrent decisions, concurrent same `op_id`) pass on the local stack. |
 | TC-ST-Q-MA-01 | Static quality | Pass | Lint 0 errors, typecheck passes, strict mode on, feature import rule and complexity rule on. Backend coverage 92.7% of the rule items (76 of 82). Frontend line coverage 81.1% (2026-11-25), target 60%. |
@@ -115,7 +115,7 @@ Test plan, section 9, rule 2. The S4 work changed the sync engine, the outbox, t
 | G6 Coverage meets QR-MA-05 | Yes | Backend 92.7% (76 of 82 items), target 70%. Frontend 81.1% lines (2026-11-25), target 60%. |
 | G7 This report exists | Yes | This file |
 | G8 `PROGRESS.md` updated | Yes | Stage row, open issues, and session log (2026-12-05) |
-| G9 Keep-alive check passes | Pending | TC-ST-Q-RE-05 at this gate: pending the final push. |
+| G9 Keep-alive check passes | Pending | TC-ST-Q-RE-05 at this gate: still open (not run after the final push). |
 
 ## 4. Stage exit criteria (test plan, section 8)
 
@@ -159,7 +159,7 @@ Priority is in the second column. A result with "Part" means that a named part o
 | QR-RE-03 | Must | 200 operations, zero duplicates | 200 of 200, zero duplicates (S2, again 2026-11-10) | Pass |
 | QR-RE-04 | Must | 10 app stops, zero loss | 10 of 10 (S2, again 2026-11-10) | Pass |
 | QR-RE-05 | Must | Backup 8 days or less, one restore test passes | The backup exists. The restore test did not run. | Not met |
-| QR-RE-06 | Must | Two keep-alive sources, heartbeat under 48 h | Pass at the S3 gate (2026-11-10). S4 check: pending the final push. | Pending |
+| QR-RE-06 | Must | Two keep-alive sources, heartbeat under 48 h | Pass at the S3 gate (2026-11-10). S4 check: still open (not run after the final push). | Pending |
 | QR-RE-07 | Must | Resume in 30 min, rebuild in 2 h, resend 30 days | Resend: TC-SI-SYNC-07 pass. Pause drill waived (D-79). Rebuild drill not run. | Part |
 | QR-RE-08 | Must | 24 h backend not reachable, zero loss | 17-minute outage, zero loss, session kept (S2, again 2026-11-10). The app has no test clock. The pause drill is waived (D-79). | Part (D-79) |
 | QR-SE-01 | Must | 100% access matrix tests pass | All ACL tests pass in the L2 run of 2026-12-05 | Pass |
