@@ -166,6 +166,7 @@ export const ADM_STRINGS = {
     filterBatch: 'Batch',
     refresh: 'Refresh data',
     refreshing: 'Refreshing...',
+    loading: 'Getting the data...',
     refreshed: 'The warehouse has the new data.',
     refreshFailed: 'The refresh failed.',
     lastRun: (time: string) => `Last refresh: ${time}`,

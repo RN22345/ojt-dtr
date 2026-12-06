@@ -105,6 +105,23 @@ describe('admin analytics page (FR-MON-05, TC-U-MON-02)', () => {
     expect(api.analytics).toHaveBeenLastCalledWith('b2');
   });
 
+  it('shows a loading text, and ignores the response of an older batch selection', async () => {
+    let releaseOld!: (d: AnalyticsData) => void;
+    api.analytics.mockImplementationOnce(() => new Promise<AnalyticsData>((r) => (releaseOld = r)));
+    const fixture = TestBed.createComponent(AdminAnalyticsPage);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="loading"]')?.textContent).toContain('Getting the data');
+    const page = fixture.componentInstance as unknown as { selectBatch(id: string): void };
+    page.selectBatch('b2');
+    await fixture.whenStable();
+    releaseOld({ ...DATA, kpis: { ...DATA.kpis, ojts: 99 } });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="kpi-ojts"]')!.textContent).toContain('5');
+    expect(el.querySelector('[data-testid="loading"]')).toBeNull();
+  });
+
   it('refreshes the warehouse, then reads the data again and shows a notice', async () => {
     const { q, settle, el } = await render();
     q('refresh')!.click();

@@ -42,6 +42,9 @@ import {
         <span class="adm-muted" role="status" data-testid="last-run">{{ lastRunText() }}</span>
       </div>
 
+      @if (loading() && !data()) {
+        <p class="adm-muted" role="status" data-testid="loading">{{ t.loading }}</p>
+      }
       @if (data(); as d) {
         <div class="adm-tiles an-kpis">
           <app-stat-tile [label]="t.kpiOjts" [value]="d.kpis.ojts" data-testid="kpi-ojts" />
@@ -358,15 +361,26 @@ export class AdminAnalyticsPage implements OnInit {
     }
   }
 
+  /** The number of the newest load. A response of an older load (an earlier batch) is ignored. */
+  private loadSeq = 0;
+
   protected async load(): Promise<void> {
+    const seq = ++this.loadSeq;
     this.loading.set(true);
     this.error.set('');
     try {
-      this.data.set(await this.api.analytics(this.batchId()));
+      const data = await this.api.analytics(this.batchId());
+      if (seq === this.loadSeq) {
+        this.data.set(data);
+      }
     } catch (e) {
-      this.error.set(`${this.s.loadFailed} ${errorMessage(e)}`);
+      if (seq === this.loadSeq) {
+        this.error.set(`${this.s.loadFailed} ${errorMessage(e)}`);
+      }
     } finally {
-      this.loading.set(false);
+      if (seq === this.loadSeq) {
+        this.loading.set(false);
+      }
     }
   }
 }
