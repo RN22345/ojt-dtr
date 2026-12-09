@@ -51,7 +51,7 @@ describe('TC-CI-EXP-02 CSV output', () => {
 
   it('TC-CI-EXP-02 file name and type', () => {
     expect(CSV_MIME).toBe('text/csv;charset=utf-8');
-    expect(csvFileName('dtr', 'Batch 2026/A')).toBe('ojt-dtr-dtr-summary-batch-2026-a.csv');
-    expect(csvFileName('reports', 'B1')).toBe('ojt-dtr-report-summary-b1.csv');
+    expect(csvFileName('dtr', 'Batch 2026/A')).toBe('logbound-dtr-summary-batch-2026-a.csv');
+    expect(csvFileName('reports', 'B1')).toBe('logbound-report-summary-b1.csv');
   });
 });

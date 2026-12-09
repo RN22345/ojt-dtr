@@ -1,6 +1,6 @@
 // All UI text in one replaceable file (D-31, frontend rule 13). Text follows ASD-STE100 where practical.
 export const STRINGS = {
-  appName: 'OJT-DTR',
+  appName: 'LogBound',
   logo: 'LOGO',
   login: {
     title: 'Log in',

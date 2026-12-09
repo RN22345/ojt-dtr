@@ -106,5 +106,5 @@ export function csvFileName(kind: 'dtr' | 'reports', batchName: string): string 
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `ojt-dtr-${kind === 'dtr' ? 'dtr' : 'report'}-summary-${slug}.csv`;
+  return `logbound-${kind === 'dtr' ? 'dtr' : 'report'}-summary-${slug}.csv`;
 }

@@ -239,5 +239,5 @@ export function buildReportPdf(input: ReportPdfInput): Uint8Array {
 }
 
 export function pdfFileName(kind: 'dtr' | 'report', first: string, second?: string): string {
-  return kind === 'dtr' ? `ojt-dtr-dtr-${first}-to-${second ?? ''}.pdf` : `ojt-dtr-report-${first}.pdf`;
+  return kind === 'dtr' ? `logbound-dtr-${first}-to-${second ?? ''}.pdf` : `logbound-report-${first}.pdf`;
 }

@@ -127,7 +127,7 @@ describe('TC-CI-EXP-01 report PDF', () => {
 
 describe('TC-CI-EXP-01 file names', () => {
   it('TC-CI-EXP-01 names have the kind and the dates', () => {
-    expect(pdfFileName('dtr', '2026-10-19', '2026-10-23')).toBe('ojt-dtr-dtr-2026-10-19-to-2026-10-23.pdf');
-    expect(pdfFileName('report', '2026-10-19')).toBe('ojt-dtr-report-2026-10-19.pdf');
+    expect(pdfFileName('dtr', '2026-10-19', '2026-10-23')).toBe('logbound-dtr-2026-10-19-to-2026-10-23.pdf');
+    expect(pdfFileName('report', '2026-10-19')).toBe('logbound-report-2026-10-19.pdf');
   });
 });

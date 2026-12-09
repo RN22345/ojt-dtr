@@ -2,7 +2,7 @@
 
 const config: CapacitorConfig = {
   appId: 'ph.edu.plv.ojtdtr',
-  appName: 'OJT-DTR',
+  appName: 'LogBound',
   webDir: 'www'
 };
 
